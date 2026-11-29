@@ -1,0 +1,10 @@
+{
+  "appId": "com.wvm.roxy",
+  "appName": "Roxy",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  }
+}
