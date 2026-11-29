@@ -1,0 +1,34 @@
+name: Native iOS
+on:
+  push:
+    branches: [native, main]
+    paths: ['native/**', '.github/workflows/native.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Generate project
+        run: cd native && xcodegen
+      - name: Build
+        run: |
+          cd native
+          set -o pipefail
+          xcodebuild -project Roxy.xcodeproj -scheme Roxy -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|BUILD|warning: .*deprecated" | head -60
+      - name: Package IPA
+        run: |
+          cd native
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Roxy.app Payload/
+          zip -qr Roxy-native.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: Roxy-native, path: native/Roxy-native.ipa }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: native-${{ github.run_number }}
+          name: Roxy native ${{ github.run_number }}
+          files: native/Roxy-native.ipa
