@@ -9,9 +9,13 @@ struct Profile: Codable {
     var email: String
     var name: String
     var photo: String
-    var initial: String {
-        String((name.isEmpty ? email : name).first ?? "R").uppercased()
+    var nick: String? = nil
+    var avatar: String? = nil   // base64 JPEG chosen by the user
+    var display: String {
+        if let n = nick, !n.isEmpty { return n }
+        return name.isEmpty ? email : name
     }
+    var initial: String { String(display.first ?? "R").uppercased() }
 }
 
 final class PresentationAnchor: NSObject, ASWebAuthenticationPresentationContextProviding {
@@ -100,6 +104,15 @@ final class PresentationAnchor: NSObject, ASWebAuthenticationPresentationContext
         }
     }
 
+    @MainActor func updateProfile(nick: String, avatar: String?, store: Store) {
+        guard var p = profile else { return }
+        p.nick = nick.trimmingCharacters(in: .whitespacesAndNewlines)
+        p.avatar = avatar
+        profile = p
+        UserDefaults.standard.set(try? JSONEncoder().encode(p), forKey: "profile")
+        scheduleSync(store)
+    }
+
     @MainActor func signOut() {
         profile = nil; refresh = nil; lastSync = nil
         let d = UserDefaults.standard
@@ -126,8 +139,17 @@ final class PresentationAnchor: NSObject, ASWebAuthenticationPresentationContext
         do {
             let t = try await idToken()
             let doc = "https://firestore.googleapis.com/v1/projects/\(project)/databases/(default)/documents/users/\(p.uid)"
-            if pull, let remote = try await pullData(doc, t) { store.merge(remote) }
-            try await pushData(doc, t, store.snapshot())
+            if pull, let remote = try await pullData(doc, t) {
+                store.merge(remote)
+                if var q = profile, (q.nick ?? "").isEmpty, let n = remote.nick, !n.isEmpty {
+                    q.nick = n; q.avatar = q.avatar ?? remote.avatar
+                    profile = q
+                    UserDefaults.standard.set(try? JSONEncoder().encode(q), forKey: "profile")
+                }
+            }
+            var snap = store.snapshot()
+            snap.nick = profile?.nick; snap.avatar = profile?.avatar
+            try await pushData(doc, t, snap)
             let now = Date()
             lastSync = now
             UserDefaults.standard.set(now.timeIntervalSince1970, forKey: "lastSync")

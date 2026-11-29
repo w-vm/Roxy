@@ -12,6 +12,7 @@ struct DLItem: Codable, Identifiable, Hashable {
 @Observable final class Downloads {
     var items: [DLItem] = []
     var progress: [String: Double] = [:]
+    var error: String?
     @ObservationIgnored private let dir: URL
 
     init() {
@@ -69,6 +70,7 @@ struct DLItem: Codable, Identifiable, Hashable {
             persist()
         } catch {
             try? FileManager.default.removeItem(at: f)
+            self.error = "\(c.name): \(error.localizedDescription)"
         }
         progress[c.id] = nil
     }

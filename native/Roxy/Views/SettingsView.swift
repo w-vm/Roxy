@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 struct SettingsView: View {
     @Environment(Store.self) var store
@@ -7,6 +8,7 @@ struct SettingsView: View {
     @AppStorage("appearance") private var appearance = "dark"
     @AppStorage("novelFont") private var novelFont = "serif"
     @AppStorage("novelSize") private var novelSize = 20
+    @State private var editing = false
 
     var body: some View {
         NavigationStack {
@@ -42,6 +44,7 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .navigationDestination(for: Manga.self) { DetailView(manga: $0) }
+            .sheet(isPresented: $editing) { ProfileEditView() }
         }
     }
 
@@ -58,23 +61,20 @@ struct SettingsView: View {
     @ViewBuilder var accountCard: some View {
         Card {
             if let p = auth.profile {
-                HStack(spacing: 14) {
-                    ZStack {
-                        Circle().fill(.white)
-                        Text(p.initial).font(.system(size: 20, weight: .bold)).foregroundStyle(.black)
-                        if let u = URL(string: p.photo), !p.photo.isEmpty {
-                            AsyncImage(url: u) { i in i.image?.resizable().scaledToFill() }.clipShape(Circle())
+                Button { editing = true } label: {
+                    HStack(spacing: 14) {
+                        AvatarView(profile: p, size: 48)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(p.display).font(.system(size: 16, weight: .semibold))
+                            Text(auth.lastSync.map { "Synced · " + Self.rel.localizedString(for: $0, relativeTo: Date()) } ?? "Edit profile")
+                                .font(.system(size: 12)).foregroundStyle(.secondary)
                         }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
                     }
-                    .frame(width: 48, height: 48)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(p.name.isEmpty ? p.email : p.name).font(.system(size: 16, weight: .semibold))
-                        Text(auth.lastSync.map { "Synced · " + Self.rel.localizedString(for: $0, relativeTo: Date()) } ?? "Not synced yet")
-                            .font(.system(size: 12)).foregroundStyle(.secondary)
-                    }
-                    Spacer()
+                    .padding(14).contentShape(Rectangle())
                 }
-                .padding(14)
+                .buttonStyle(.plain)
                 Divider()
                 Button { auth.signOut() } label: {
                     HStack { Text("Sign out").font(.system(size: 15)); Spacer() }
@@ -119,21 +119,13 @@ struct SettingsView: View {
         let b = info?["CFBundleVersion"] as? String ?? "1"
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "MMM d, yyyy"
         let built = (try? Bundle.main.executableURL?.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date()
-        return VStack(spacing: 12) {
-            Link(destination: URL(string: "https://instagram.com/wvm")!) {
-                HStack(spacing: 8) {
-                    Text("Made by").foregroundStyle(.secondary)
-                    Text("wvm").fontWeight(.semibold).underline(true, pattern: .solid)
-                    ZStack {
-                        Circle().fill(.quaternary)
-                        Text("W").font(.system(size: 13, weight: .bold))
-                        AsyncImage(url: URL(string: "https://github.com/w-vm.png")) { i in i.image?.resizable().scaledToFill() }
-                    }
-                    .frame(width: 28, height: 28).clipShape(Circle())
-                    .overlay(Circle().stroke(.quaternary, lineWidth: 1))
-                }
-                .font(.system(size: 14)).foregroundStyle(.primary).frame(minHeight: 44)
+        return VStack(spacing: 8) {
+            HStack(spacing: 4) {
+                Text("Made by").foregroundStyle(.secondary)
+                Link("wvm", destination: URL(string: "https://instagram.com/wvm")!)
+                    .underline().foregroundStyle(.primary)
             }
+            .font(.system(size: 12))
             VStack(spacing: 4) {
                 Text("Version \(v) · Build \(b)")
                 Text("Updated \(f.string(from: built))")
@@ -276,6 +268,78 @@ struct RepoView: View {
         .navigationTitle(index?.name ?? "Repository")
         .task {
             do { index = try await store.fetchRepo(url) } catch { err = "Couldn't load this repository." }
+        }
+    }
+}
+
+struct AvatarView: View {
+    let profile: Profile
+    let size: CGFloat
+    var body: some View {
+        ZStack {
+            Circle().fill(.white)
+            Text(profile.initial).font(.system(size: size * 0.42, weight: .bold)).foregroundStyle(.black)
+            if let b = profile.avatar, let d = Data(base64Encoded: b), let i = UIImage(data: d) {
+                Image(uiImage: i).resizable().scaledToFill()
+            } else if let u = URL(string: profile.photo), !profile.photo.isEmpty {
+                AsyncImage(url: u) { i in i.image?.resizable().scaledToFill() }
+            }
+        }
+        .frame(width: size, height: size).clipShape(Circle())
+    }
+}
+
+struct ProfileEditView: View {
+    @Environment(Auth.self) var auth
+    @Environment(Store.self) var store
+    @Environment(\.dismiss) var dismiss
+    @State private var nick = ""
+    @State private var avatar: String?
+    @State private var item: PhotosPickerItem?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    HStack {
+                        Spacer()
+                        VStack(spacing: 10) {
+                            if let p = auth.profile {
+                                AvatarView(profile: Profile(uid: p.uid, email: p.email, name: p.name, photo: avatar == nil ? p.photo : "",
+                                                            nick: nick, avatar: avatar), size: 96)
+                            }
+                            PhotosPicker(selection: $item, matching: .images) { Text("Change photo") }
+                            if avatar != nil { Button("Remove photo", role: .destructive) { avatar = nil } }
+                        }
+                        Spacer()
+                    }
+                }
+                Section("Nickname") {
+                    TextField(auth.profile?.name.isEmpty == false ? auth.profile!.name : "Nickname", text: $nick)
+                }
+            }
+            .navigationTitle("Profile")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { auth.updateProfile(nick: nick, avatar: avatar, store: store); dismiss() }
+                }
+            }
+            .onAppear { nick = auth.profile?.nick ?? ""; avatar = auth.profile?.avatar }
+            .onChange(of: item) { _, it in
+                Task {
+                    guard let d = try? await it?.loadTransferable(type: Data.self), let img = UIImage(data: d) else { return }
+                    let side: CGFloat = 256
+                    let r = UIGraphicsImageRenderer(size: CGSize(width: side, height: side))
+                    let out = r.image { _ in
+                        let sc = max(side / img.size.width, side / img.size.height)
+                        let w = img.size.width * sc, h = img.size.height * sc
+                        img.draw(in: CGRect(x: (side - w) / 2, y: (side - h) / 2, width: w, height: h))
+                    }
+                    avatar = out.jpegData(compressionQuality: 0.7)?.base64EncodedString()
+                }
+            }
         }
     }
 }

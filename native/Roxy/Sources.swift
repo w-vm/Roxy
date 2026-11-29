@@ -1,9 +1,15 @@
 import Foundation
 
+struct Filter: Equatable {
+    var kind: String = ""          // "", "ja", "ko", "zh"
+    var tags: Set<String> = []     // genre names
+}
+
 protocol MangaSource {
     var def: SourceDef { get }
-    func popular(page: Int) async throws -> [Manga]
-    func search(_ q: String) async throws -> [Manga]
+    var genres: [String] { get }
+    var kinds: [(String, String)] { get }
+    func list(page: Int, query: String, filter: Filter) async throws -> [Manga]
     func chapters(_ m: Manga) async throws -> [Chapter]
     func pages(_ c: Chapter) async throws -> [String]
 }
@@ -15,28 +21,59 @@ func makeSource(_ d: SourceDef) -> MangaSource? {
     }
 }
 
+enum MDTags { static var ids: [String: String] = [:] }
+
 struct MangaDexSource: MangaSource {
     let def: SourceDef
+    let pageSize = 30
+
+    var genres: [String] {
+        ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Isekai", "Ecchi", "Harem", "Romance", "Sci-Fi",
+         "Slice of Life", "School Life", "Supernatural", "Horror", "Psychological", "Mystery", "Sports",
+         "Martial Arts", "Mecha", "Historical", "Magic", "Monsters", "Reincarnation", "Villainess", "Tragedy"]
+    }
+    var kinds: [(String, String)] { [("", "All"), ("ja", "Manga"), ("ko", "Manhwa"), ("zh", "Manhua")] }
 
     func get(_ path: String, _ q: [(String, String)]) async throws -> [String: Any] {
         var c = URLComponents(string: "https://api.mangadex.org" + path)!
-        c.queryItems = q.map { URLQueryItem(name: $0.0, value: $0.1) }
+        if !q.isEmpty { c.queryItems = q.map { URLQueryItem(name: $0.0, value: $0.1) } }
         var r = URLRequest(url: c.url!)
         r.setValue("Roxy/1.0", forHTTPHeaderField: "User-Agent")
-        let (d, _) = try await URLSession.shared.data(for: r)
-        return (try JSONSerialization.jsonObject(with: d) as? [String: Any]) ?? [:]
+        r.timeoutInterval = 30
+        for attempt in 0..<3 {
+            let (d, resp) = try await URLSession.shared.data(for: r)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 200
+            if code == 429 || code >= 500 {
+                try await Task.sleep(nanoseconds: UInt64(attempt + 1) * 1_200_000_000)
+                continue
+            }
+            let j = (try JSONSerialization.jsonObject(with: d) as? [String: Any]) ?? [:]
+            if code >= 400 {
+                let msg = ((j["errors"] as? [[String: Any]])?.first?["detail"] as? String) ?? "HTTP \(code)"
+                throw NSError(domain: "MangaDex", code: code, userInfo: [NSLocalizedDescriptionKey: msg])
+            }
+            return j
+        }
+        throw NSError(domain: "MangaDex", code: 429, userInfo: [NSLocalizedDescriptionKey: "MangaDex is busy, try again in a moment."])
     }
-    var base: [(String, String)] {
-        [("limit", "30"), ("includes[]", "cover_art"), ("contentRating[]", "safe"),
-         ("contentRating[]", "suggestive"), ("availableTranslatedLanguage[]", "en"), ("availableTranslatedLanguage[]", "ar")]
+
+    func tagIds(_ names: Set<String>) async -> [String] {
+        if MDTags.ids.isEmpty, let j = try? await get("/manga/tag", []) {
+            for t in j["data"] as? [[String: Any]] ?? [] {
+                if let id = t["id"] as? String,
+                   let n = ((t["attributes"] as? [String: Any])?["name"] as? [String: String])?["en"] { MDTags.ids[n] = id }
+            }
+        }
+        return names.compactMap { MDTags.ids[$0] }
     }
+
     func parse(_ j: [String: Any]) -> [Manga] {
         (j["data"] as? [[String: Any]] ?? []).compactMap { m in
             guard let id = m["id"] as? String, let a = m["attributes"] as? [String: Any] else { return nil }
             let t = a["title"] as? [String: String] ?? [:]
             let title = t["en"] ?? t.values.first ?? "Untitled"
             let ds = a["description"] as? [String: String] ?? [:]
-            let d = ds["ar"] ?? ds["en"] ?? ds.values.first ?? ""
+            let d = Translator.clean(ds["ar"] ?? ds["en"] ?? ds.values.first ?? "")
             var cover = ""
             for r in m["relationships"] as? [[String: Any]] ?? [] where (r["type"] as? String) == "cover_art" {
                 if let fn = (r["attributes"] as? [String: Any])?["fileName"] as? String {
@@ -46,29 +83,59 @@ struct MangaDexSource: MangaSource {
             return Manga(id: id, title: title, cover: cover, desc: d, sourceId: def.id)
         }
     }
-    func popular(page: Int) async throws -> [Manga] {
-        parse(try await get("/manga", base + [("order[followedCount]", "desc"), ("offset", String(page * 30))]))
-    }
-    func search(_ q: String) async throws -> [Manga] {
-        parse(try await get("/manga", base + [("title", q)]))
-    }
-    func chapters(_ m: Manga) async throws -> [Chapter] {
-        let j = try await get("/manga/\(m.id)/feed", [("limit", "500"), ("translatedLanguage[]", "en"), ("translatedLanguage[]", "ar"),
-            ("order[chapter]", "asc"), ("contentRating[]", "safe"), ("contentRating[]", "suggestive"),
-            ("contentRating[]", "erotica"), ("contentRating[]", "pornographic")])
-        return (j["data"] as? [[String: Any]] ?? []).compactMap { c in
-            guard let id = c["id"] as? String, let a = c["attributes"] as? [String: Any] else { return nil }
-            if (a["pages"] as? Int ?? 0) == 0 { return nil }
-            let n = a["chapter"] as? String ?? ""
-            let t = a["title"] as? String ?? ""
-            let name = "Ch. \(n)" + (t.isEmpty ? "" : " — \(t)")
-            return Chapter(id: id, name: name, number: Double(n) ?? 0)
+
+    func list(page: Int, query: String, filter: Filter) async throws -> [Manga] {
+        var q: [(String, String)] = [
+            ("limit", String(pageSize)), ("offset", String(page * pageSize)), ("includes[]", "cover_art"),
+            ("contentRating[]", "safe"), ("contentRating[]", "suggestive"), ("hasAvailableChapters", "true"),
+            ("availableTranslatedLanguage[]", "en"), ("availableTranslatedLanguage[]", "ar"),
+        ]
+        let t = query.trimmingCharacters(in: .whitespaces)
+        if t.isEmpty { q.append(("order[followedCount]", "desc")) } else { q += [("title", t), ("order[relevance]", "desc")] }
+        if !filter.kind.isEmpty {
+            q.append(("originalLanguage[]", filter.kind))
+            if filter.kind == "zh" { q.append(("originalLanguage[]", "zh-hk")) }
         }
+        let ids = await tagIds(filter.tags)
+        for i in ids { q.append(("includedTags[]", i)) }
+        if ids.count > 1 { q.append(("includedTagsMode", "AND")) }
+        return parse(try await get("/manga", q))
     }
+
+    func chapters(_ m: Manga) async throws -> [Chapter] {
+        var out: [Chapter] = [], seen = Set<String>()
+        for page in 0..<4 {
+            let j = try await get("/manga/\(m.id)/feed", [
+                ("limit", "500"), ("offset", String(page * 500)),
+                ("translatedLanguage[]", "en"), ("translatedLanguage[]", "ar"),
+                ("order[chapter]", "asc"), ("contentRating[]", "safe"), ("contentRating[]", "suggestive"),
+                ("contentRating[]", "erotica"), ("contentRating[]", "pornographic")])
+            let data = j["data"] as? [[String: Any]] ?? []
+            for c in data {
+                guard let id = c["id"] as? String, let a = c["attributes"] as? [String: Any] else { continue }
+                if (a["pages"] as? Int ?? 0) == 0 || a["externalUrl"] is String { continue }
+                let n = a["chapter"] as? String ?? ""
+                if !seen.insert(n.isEmpty ? id : n).inserted { continue }
+                let t = a["title"] as? String ?? ""
+                out.append(Chapter(id: id, name: "Ch. \(n.isEmpty ? "?" : n)" + (t.isEmpty ? "" : " — \(t)"), number: Double(n) ?? 0))
+            }
+            if data.count < 500 { break }
+        }
+        return out
+    }
+
     func pages(_ c: Chapter) async throws -> [String] {
-        let j = try await get("/at-home/server/\(c.id)", [])
+        let j = try await get("/at-home/server/\(c.id)", [("forcePort443", "true")])
         guard let base = j["baseUrl"] as? String, let ch = j["chapter"] as? [String: Any],
-              let hash = ch["hash"] as? String, let files = ch["data"] as? [String] else { return [] }
-        return files.map { "\(base)/data/\(hash)/\($0)" }
+              let hash = ch["hash"] as? String else {
+            throw NSError(domain: "MangaDex", code: 0, userInfo: [NSLocalizedDescriptionKey: "Chapter not available."])
+        }
+        var files = ch["data"] as? [String] ?? []
+        var mode = "data"
+        if files.isEmpty { files = ch["dataSaver"] as? [String] ?? []; mode = "data-saver" }
+        if files.isEmpty {
+            throw NSError(domain: "MangaDex", code: 0, userInfo: [NSLocalizedDescriptionKey: "This chapter has no pages."])
+        }
+        return files.map { "\(base)/\(mode)/\(hash)/\($0)" }
     }
 }

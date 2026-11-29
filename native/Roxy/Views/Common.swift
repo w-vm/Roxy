@@ -16,6 +16,7 @@ struct Poster: View {
 
 struct MangaGrid: View {
     let items: [Manga]
+    var onAppearItem: ((Manga) -> Void)? = nil
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 16) {
             ForEach(items) { m in
@@ -27,6 +28,7 @@ struct MangaGrid: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .onAppear { onAppearItem?(m) }
             }
         }
         .padding(.horizontal)
@@ -82,5 +84,21 @@ struct Segment: View {
         }
         .padding(4).frame(width: 190)
         .glassEffect(.regular, in: Capsule())
+    }
+}
+
+struct Chip: View {
+    let label: String
+    let on: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(label).font(.system(size: 13, weight: .semibold))
+                .padding(.horizontal, 14).frame(height: 34)
+                .foregroundStyle(on ? Color(.systemBackground) : Color.primary)
+                .background(Capsule().fill(on ? Color.primary : Color.clear))
+                .glassEffect(.regular, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }

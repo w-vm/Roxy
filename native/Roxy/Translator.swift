@@ -11,6 +11,16 @@ enum Translator {
         return letters > 0 && Double(ar) / Double(letters) > 0.4
     }
 
+    /// Strips markdown links, bold marks, bare URLs and the "---" footer MangaDex descriptions often carry.
+    static func clean(_ raw: String) -> String {
+        var s = raw
+        if let r = s.range(of: "\n---") { s = String(s[..<r.lowerBound]) }
+        s = s.replacingOccurrences(of: "\\[([^\\]]*)\\]\\([^)]*\\)", with: "$1", options: .regularExpression)
+        s = s.replacingOccurrences(of: "https?://\\S+", with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: "[*_#>`]+", with: "", options: .regularExpression)
+        return s.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     static func cached(_ id: String) -> String? {
         (UserDefaults.standard.dictionary(forKey: "trcache") as? [String: String])?[id]
     }
@@ -37,7 +47,15 @@ enum Translator {
     }
 
     private static func one(_ s: String) async -> String? {
-        guard let url = URL(string: "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t"),
+        for client in ["gtx", "dict-chrome-ex", "gtx"] {
+            if let t = await attempt(s, client) { return t }
+            try? await Task.sleep(nanoseconds: 700_000_000)
+        }
+        return nil
+    }
+
+    private static func attempt(_ s: String, _ client: String) async -> String? {
+        guard let url = URL(string: "https://translate.googleapis.com/translate_a/single?client=\(client)&sl=auto&tl=ar&dt=t"),
               let q = s.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { return nil }
         var r = URLRequest(url: url)
         r.httpMethod = "POST"

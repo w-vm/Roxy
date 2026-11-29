@@ -10,6 +10,8 @@ struct DetailView: View {
     @State private var loading = true
     @State private var shown = ""
     @State private var translated = false
+    @State private var translating = false
+    @State private var msg: String?
 
     var body: some View {
         ScrollView {
@@ -18,45 +20,48 @@ struct DetailView: View {
                     Poster(url: manga.cover).frame(width: 120)
                     VStack(alignment: .leading, spacing: 10) {
                         Text(manga.title).font(.title3.bold())
-                        Button {
-                            withAnimation(.smooth) { store.toggle(manga) }
-                        } label: {
-                            Label(store.inLibrary(manga) ? "In Library" : "Add to Library",
-                                  systemImage: store.inLibrary(manga) ? "checkmark" : "plus")
-                        }
-                        .buttonStyle(.glass)
-                        Menu {
-                            Button("Download all") { downloadAll(chapters) }
-                            Button("Download unread") { downloadAll(chapters.filter { !store.read.contains($0.id) }) }
-                            if dl.count(for: manga) > 0 {
-                                Button("Remove downloads", role: .destructive) { dl.removeAll(manga) }
+                        HStack(spacing: 8) {
+                            Button {
+                                withAnimation(.smooth) { store.toggle(manga) }
+                            } label: {
+                                Label(store.inLibrary(manga) ? "In Library" : "Add to Library",
+                                      systemImage: store.inLibrary(manga) ? "checkmark" : "plus")
                             }
-                        } label: {
-                            Label(dl.progress.isEmpty ? "Download" : "Downloading…", systemImage: "arrow.down.circle")
+                            .buttonStyle(.glass)
+                            Menu {
+                                Button("Download all") { downloadAll(chapters) }
+                                Button("Download unread") { downloadAll(chapters.filter { !store.read.contains($0.id) }) }
+                                if dl.count(for: manga) > 0 {
+                                    Button("Remove downloads", role: .destructive) { dl.removeAll(manga) }
+                                }
+                            } label: { Image(systemName: "arrow.down.circle").padding(2) }
+                            .buttonStyle(.glass)
+                            .disabled(store.source(manga.sourceId) == nil)
                         }
-                        .buttonStyle(.glass)
-                        .disabled(store.source(manga.sourceId) == nil)
                     }
                 }
                 if !shown.isEmpty {
                     Text(shown).font(.callout).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: Translator.isArabic(shown) ? .trailing : .leading)
-                    if translated {
+                    if translating {
+                        Text("Translating…").font(.caption2).foregroundStyle(.tertiary)
+                    } else if translated {
                         Text("Translated to Arabic automatically").font(.caption2).foregroundStyle(.tertiary)
                     }
                 }
                 Text("\(chapters.count) chapters").font(.headline)
                 if loading { ProgressView() }
                 LazyVStack(spacing: 0) {
-                    ForEach(chapters.reversed()) { c in
+                    ForEach(chapters) { c in
                         HStack(spacing: 0) {
                             Button { Task { await openChapter(c) } } label: {
-                                HStack {
-                                    Text(c.name).foregroundStyle(store.read.contains(c.id) ? .secondary : .primary)
-                                    Spacer()
-                                }
-                                .padding(.vertical, 12).contentShape(Rectangle())
+                                Text(c.name)
+                                    .foregroundStyle(store.read.contains(c.id) ? Color.secondary : Color.primary)
+                                    .multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.vertical, 14).contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
                             dlButton(c)
                         }
                         Divider()
@@ -64,31 +69,40 @@ struct DetailView: View {
                 }
             }
             .padding()
+            .padding(.bottom, 90)
         }
         .navigationBarTitleDisplayMode(.inline)
         .task {
             var list: [Chapter] = []
             if let s = store.source(manga.sourceId) { list = (try? await s.chapters(manga)) ?? [] }
-            chapters = list.isEmpty ? dl.chapters(for: manga) : list
+            if list.isEmpty { list = dl.chapters(for: manga) }
+            chapters = list.sorted { $0.number > $1.number }
             loading = false
         }
         .task { await prepareDesc() }
         .fullScreenCover(item: $open) { c in ReaderView(chapter: c, pages: pages) }
+        .alert("Error", isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
+            Button("OK") {}
+        } message: { Text(msg ?? "") }
+        .onChange(of: dl.error) { _, e in if let e { msg = e; dl.error = nil } }
     }
 
     func prepareDesc() async {
-        shown = manga.desc
-        guard !manga.desc.isEmpty, !Translator.isArabic(manga.desc) else { return }
+        let clean = Translator.clean(manga.desc)
+        shown = clean
+        guard !clean.isEmpty, !Translator.isArabic(clean) else { return }
         if let c = Translator.cached(manga.id) { shown = c; translated = true; return }
-        if let t = await Translator.toArabic(manga.desc) {
+        translating = true
+        if let t = await Translator.toArabic(clean) {
             shown = t; translated = true; Translator.save(manga.id, t)
         }
+        translating = false
     }
 
     func downloadAll(_ list: [Chapter]) {
         guard let s = store.source(manga.sourceId) else { return }
         let m = manga
-        Task { await dl.getAll(m, list, s) }
+        Task { await dl.getAll(m, list.reversed(), s) }
     }
 
     @ViewBuilder func dlButton(_ c: Chapter) -> some View {
@@ -101,7 +115,7 @@ struct DetailView: View {
             Button {
                 if let s = store.source(manga.sourceId) { let m = manga; Task { await dl.get(m, c, s) } }
             } label: {
-                Image(systemName: "arrow.down.circle").frame(width: 44, height: 44)
+                Image(systemName: "arrow.down.circle").foregroundStyle(.secondary).frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .disabled(store.source(manga.sourceId) == nil)
@@ -112,9 +126,10 @@ struct DetailView: View {
         if let local = dl.pages(c) {
             pages = local
         } else {
-            guard let s = store.source(manga.sourceId) else { return }
-            pages = (try? await s.pages(c)) ?? []
+            guard let s = store.source(manga.sourceId) else { msg = "Source not installed."; return }
+            do { pages = try await s.pages(c) } catch { msg = error.localizedDescription; return }
         }
+        if pages.isEmpty { msg = "This chapter has no pages."; return }
         store.markRead(c)
         open = c
     }

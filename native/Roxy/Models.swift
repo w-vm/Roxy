@@ -44,4 +44,6 @@ struct SyncData: Codable {
     var read: [String]
     var repos: [String]
     var installed: [SourceDef]
+    var nick: String? = nil
+    var avatar: String? = nil
 }

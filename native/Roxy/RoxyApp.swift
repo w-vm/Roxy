@@ -14,6 +14,7 @@ struct RoxyApp: App {
                 Tab("Library", image: "tab-panty", value: 1) { LibraryView() }
                 Tab("Settings", image: "tab-staff", value: 2) { SettingsView() }
             }
+            .tint(.primary)
             .environment(store)
             .environment(auth)
             .environment(dl)
