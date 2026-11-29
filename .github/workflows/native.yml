@@ -39,7 +39,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cd native
-          { echo '```'; grep -E "error:|ld:|Undefined|undefined|BUILD|duplicate symbol" build.log | head -60; echo '```'; } > errs.txt || true
+          { echo '```'; grep -A40 "Undefined symbols" build.log | grep -vE "^\s*$" | cut -c1-200 | head -70; grep -E "error:|duplicate symbol" build.log | head -10; echo '```'; } > errs.txt || true
           gh release delete engine-log --yes --cleanup-tag 2>/dev/null || true
           gh release create engine-log --title "engine build log" --notes-file errs.txt
       - name: Package IPA
