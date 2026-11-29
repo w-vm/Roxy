@@ -4,7 +4,6 @@
 
 # Roxy
 
-> "Every source you add becomes part of one library."
 
 A unified reader for manga, manhwa, and novels.  
 Add your sources. Read everything in one place.
@@ -94,5 +93,3 @@ Without an account, everything stays local to the device. With an account, your 
 *The Migurdia of the Water*
 
 </div>
-
-<sub>MIT © Roxy</sub>
