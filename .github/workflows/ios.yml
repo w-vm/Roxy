@@ -24,6 +24,22 @@ jobs:
       - name: Create iOS project
         run: |
           npx cap add ios
+          if [ -f config/GoogleService-Info.plist ]; then
+            echo "Google sign-in: enabled"
+            cp config/GoogleService-Info.plist ios/App/App/GoogleService-Info.plist
+            REV=$(/usr/libexec/PlistBuddy -c 'Print :REVERSED_CLIENT_ID' config/GoogleService-Info.plist)
+            P=ios/App/App/Info.plist
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" $P
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" $P
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" $P
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $REV" $P
+            perl -0pi -e "s|# Add your Pods here|# Add your Pods here\n  pod 'CapacitorFirebaseAuthentication/Google', :path => '../../node_modules/\@capacitor-firebase/authentication'|" ios/App/Podfile
+            perl -0pi -e 's/import UIKit/import UIKit\nimport FirebaseCore/; s/(didFinishLaunchingWithOptions[^\{]*\{)/$1\n        FirebaseApp.configure()/' ios/App/App/AppDelegate.swift
+            echo "--- Podfile"; cat ios/App/Podfile
+            echo "--- AppDelegate"; sed -n 1,16p ios/App/App/AppDelegate.swift
+          else
+            echo "::warning::config/GoogleService-Info.plist not found - building without Google sign-in"
+          fi
           npx cap sync ios
       - name: Build (no signing)
         run: |
