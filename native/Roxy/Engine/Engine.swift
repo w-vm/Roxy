@@ -5,7 +5,7 @@ enum Engine {
     static func selfTest() async -> String {
         await withCheckedContinuation { c in
             DispatchQueue.global(qos: .userInitiated).async {
-                let home = Bundle.main.bundlePath + "/jdk"
+                let home = Bundle.main.bundlePath + "/lib"
                 guard let jar = Bundle.main.path(forResource: "hello", ofType: "jar") else {
                     c.resume(returning: "hello.jar missing in bundle"); return
                 }
