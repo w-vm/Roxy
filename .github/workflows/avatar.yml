@@ -23,7 +23,7 @@ jobs:
             URL=$(curl -fsSL --max-time 40 -A "$UA" -H "x-ig-app-id: 936619743392459" "https://www.instagram.com/api/v1/users/web_profile_info/?username=$U" | jq -r '.data.user.profile_pic_url_hd // empty') || true
             if [ -n "$URL" ]; then curl -fsSL --max-time 40 -o a.tmp "$URL" || true; fi
           fi
-          if ok; then mv a.tmp www/avatar.jpg; echo "avatar updated"; else echo "no avatar fetched, keeping the current one"; rm -f a.tmp; fi
+          if ok; then mv a.tmp www/avatar.jpg; echo "avatar updated"; else echo "no avatar fetched"; rm -f a.tmp; fi
       - name: Commit and redeploy
         env:
           GH_TOKEN: ${{ github.token }}
