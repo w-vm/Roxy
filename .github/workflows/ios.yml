@@ -40,6 +40,7 @@ jobs:
           else
             echo "::warning::config/GoogleService-Info.plist not found - building without Google sign-in"
           fi
+          rm -rf ios/App/Podfile.lock ios/App/Pods
           npx cap sync ios
       - name: Build (no signing)
         run: |
