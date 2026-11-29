@@ -1,0 +1,37 @@
+name: Build JDK for iOS (zero/interpreter)
+on: workflow_dispatch
+jobs:
+  jdk:
+    runs-on: macos-15
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 26 }
+      - run: brew install autoconf
+      - name: Support libs (libffi, cups for iOS)
+        run: |
+          curl -fL -o support.zip https://download2.gluonhq.com/mobile/mobile-support-20250106.zip
+          unzip -q support.zip -d support
+          find support -maxdepth 3 | head -30
+      - name: Clone openjdk/mobile
+        run: git clone --depth 1 https://github.com/openjdk/mobile.git jdk-mobile
+      - name: Configure
+        working-directory: jdk-mobile
+        run: |
+          SUP=$(dirname "$(find $GITHUB_WORKSPACE/support -type d -name libffi | head -1)")
+          echo "SUP=$SUP"
+          sh configure --disable-warnings-as-errors --openjdk-target=aarch64-macos-ios \
+            --with-libffi-include=$SUP/libffi/include --with-libffi-lib=$SUP/libffi/libs \
+            --with-cups-include=$(find $SUP -maxdepth 1 -type d -name 'cups*' | head -1) \
+            --with-sysroot=$(xcrun --sdk iphoneos --show-sdk-path)
+      - name: Build static libs
+        working-directory: jdk-mobile
+        run: make CONF=ios-aarch64-zero-release static-libs-image 2>&1 | tail -80
+      - name: Package
+        working-directory: jdk-mobile
+        run: |
+          ls build/ios-aarch64-zero-release/images
+          tar -czf $GITHUB_WORKSPACE/jdk-ios-static.tgz -C build/ios-aarch64-zero-release/images static-libs
+      - uses: actions/upload-artifact@v4
+        with: { name: jdk-ios-static, path: jdk-ios-static.tgz }
