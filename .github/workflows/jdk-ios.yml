@@ -32,10 +32,15 @@ jobs:
       - name: Build static libs
         working-directory: jdk-mobile
         run: make CONF=ios-aarch64-zero-release static-libs-image 2>&1 | tail -80
+      - name: Build JDK image (modules file)
+        working-directory: jdk-mobile
+        run: make CONF=ios-aarch64-zero-release jdk-image 2>&1 | tail -40
       - name: Package
         working-directory: jdk-mobile
         run: |
-          ls build/ios-aarch64-zero-release/images
-          tar -czf $GITHUB_WORKSPACE/jdk-ios-static.tgz -C build/ios-aarch64-zero-release/images static-libs
+          I=build/ios-aarch64-zero-release/images
+          ls $I; ls $I/jdk $I/jdk/lib | head -40
+          find $I/static-libs -name '*.a' | sed 's|.*/||' | sort | tr '\n' ' '
+          tar -czf $GITHUB_WORKSPACE/jdk-ios-static.tgz -C $I static-libs jdk/lib/modules jdk/conf jdk/release jdk/lib/jvm.cfg
       - uses: actions/upload-artifact@v4
         with: { name: jdk-ios-static, path: jdk-ios-static.tgz }
