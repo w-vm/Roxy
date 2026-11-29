@@ -21,7 +21,13 @@ jobs:
           unzip -q support.zip -d support
           find support -maxdepth 3 | head -30
       - name: Clone openjdk/mobile
-        run: git clone --depth 1 https://github.com/openjdk/mobile.git jdk-mobile
+        run: |
+          git init jdk-mobile && cd jdk-mobile && git remote add origin https://github.com/openjdk/mobile.git
+          git fetch --depth 1 origin c13417aa36f8f44755d0984b58aa735d0b41f233 && git checkout -q FETCH_HEAD
+      - uses: actions/cache@v4
+        with:
+          path: jdk-mobile/build
+          key: jdk-ios-build-c13417aa-v1
       - name: Configure
         working-directory: jdk-mobile
         run: |
@@ -34,14 +40,18 @@ jobs:
       - name: Build static libs
         working-directory: jdk-mobile
         run: make CONF=ios-aarch64-zero-release static-libs-image 2>&1 | tail -80
-      - name: Build JDK image (modules file)
+      - name: Build jmods + exploded image
         working-directory: jdk-mobile
-        run: make CONF=ios-aarch64-zero-release jdk-image 2>&1 | tail -40
+        run: |
+          make CONF=ios-aarch64-zero-release exploded-image 2>&1 | tail -15 || true
+          make CONF=ios-aarch64-zero-release jmods 2>&1 | tail -15 || true
+          B=build/ios-aarch64-zero-release
+          { echo "TOP:"; ls $B; echo "JDK:"; ls $B/jdk $B/jdk/modules 2>&1 | head -40; echo "JMODS:"; ls $B/images/jmods 2>&1 | head; ls $B/jmods 2>&1 | head; } > $GITHUB_WORKSPACE/diag.txt 2>&1 || true
       - name: Package
         working-directory: jdk-mobile
         run: |
           I=build/ios-aarch64-zero-release
-          { echo "images:"; ls $I/images; echo; echo "modules/jvm.cfg/release files:"; find $I/images \( -name modules -o -name jvm.cfg -o -name release -o -name 'lib*.a' \) | sed "s|$I/||" | sort; } > $GITHUB_WORKSPACE/listing.txt 2>&1 || true
+          { cat $GITHUB_WORKSPACE/diag.txt; echo "images:"; ls $I/images; echo; echo "modules/jvm.cfg/release files:"; find $I/images \( -name modules -o -name jvm.cfg -o -name release -o -name 'lib*.a' \) | sed "s|$I/||" | sort; } > $GITHUB_WORKSPACE/listing.txt 2>&1 || true
           cd $I/images
           D=$(ls -d jdk* 2>/dev/null | grep -v static | head -1)
           tar -czf $GITHUB_WORKSPACE/jdk-ios.tgz static-libs ${D:+$D/lib/modules $D/conf $D/release $D/lib/jvm.cfg} 2>>$GITHUB_WORKSPACE/listing.txt || tar -czf $GITHUB_WORKSPACE/jdk-ios.tgz static-libs
