@@ -1,11 +1,9 @@
-/* Paste your Firebase web app settings here (Firebase console, Project settings, Your apps, Web app, Config).
-   These values are safe to publish. Leave null to keep Google sign-in off. */
-window.ROXY_FIREBASE = null;
-/* Example:
+/* Roxy Firebase web settings. These values are safe to publish. */
 window.ROXY_FIREBASE = {
-  apiKey: "AIza...",
-  authDomain: "your-project.firebaseapp.com",
-  projectId: "your-project",
-  appId: "1:1234567890:web:abcdef"
+  apiKey: "AIzaSyBvwXcbesuNHQgQPXIKZSdb0hC7JErSSlA",
+  authDomain: "roxy-20166.firebaseapp.com",
+  projectId: "roxy-20166",
+  storageBucket: "roxy-20166.firebasestorage.app",
+  messagingSenderId: "862538261786",
+  appId: "1:862538261786:web:57ad6f843bb762c0acf8a3"
 };
-*/
