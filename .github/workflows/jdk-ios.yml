@@ -52,12 +52,11 @@ jobs:
         run: |
           I=build/ios-aarch64-zero-release
           { cat $GITHUB_WORKSPACE/diag.txt; echo "images:"; ls $I/images; echo; echo "modules/jvm.cfg/release files:"; find $I/images \( -name modules -o -name jvm.cfg -o -name release -o -name 'lib*.a' \) | sed "s|$I/||" | sort; } > $GITHUB_WORKSPACE/listing.txt 2>&1 || true
-          cd $I/images
-          D=$(ls -d jdk* 2>/dev/null | grep -v static | head -1)
-          tar -czf $GITHUB_WORKSPACE/jdk-ios.tgz static-libs ${D:+$D/lib/modules $D/conf $D/release $D/lib/jvm.cfg} 2>>$GITHUB_WORKSPACE/listing.txt || tar -czf $GITHUB_WORKSPACE/jdk-ios.tgz static-libs
+          cd $GITHUB_WORKSPACE/jdk-mobile/$I
+          tar -czf $GITHUB_WORKSPACE/jdk-ios.tgz images/static-libs jdk/modules jdk/lib jdk/conf jdk/include jdk/release
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: jdk-ios-${{ github.run_number }}
-          name: iOS JDK (zero) ${{ github.run_number }}
+          name: iOS JDK (zero, exploded) ${{ github.run_number }}
           body_path: listing.txt
           files: jdk-ios.tgz
