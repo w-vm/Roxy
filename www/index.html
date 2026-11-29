@@ -25,15 +25,22 @@ button,input{font-family:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.2,.8,.2,1),opacity .25s ease,background-color .25s ease,color .25s ease}
 button:active{transform:scale(.965)}
 .sg button:active{transform:none}
-.gd{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,0.55),inset -1px -1px 0 rgba(255,255,255,0.18),inset 0 0 22px rgba(255,255,255,0.10),0 12px 34px rgba(0,0,0,0.6);backdrop-filter:blur(7px) saturate(170%) brightness(1.15) contrast(1.05);-webkit-backdrop-filter:blur(7px) saturate(170%) brightness(1.15) contrast(1.05)}
-.gl{background:rgba(255,255,255,0.35);border:1px solid rgba(255,255,255,0.7);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,1),inset -1px -1px 0 rgba(255,255,255,0.6),inset 0 0 22px rgba(255,255,255,0.45),0 10px 30px rgba(20,20,30,0.2);backdrop-filter:blur(7px) saturate(160%) brightness(1.05);-webkit-backdrop-filter:blur(7px) saturate(160%) brightness(1.05)}
-.pd{box-sizing:border-box;background:rgba(255,255,255,0.17);border:1px solid rgba(255,255,255,0.24);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,0.5),inset -1px -1px 0 rgba(255,255,255,0.12),inset 0 0 14px rgba(255,255,255,0.10),0 6px 18px rgba(0,0,0,0.35)}
-.pl{box-sizing:border-box;background:rgba(255,255,255,0.9);border:1px solid #FFFFFF;box-shadow:inset 1.5px 1.5px 0 #FFFFFF,0 4px 14px rgba(20,20,30,0.18)}
+.gd,.gl{position:relative;isolation:isolate}
+.gd::before,.gl::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:1;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude}
+.gd{background:linear-gradient(135deg,rgba(255,255,255,0.15),rgba(255,255,255,0.045) 52%,rgba(255,255,255,0.10));border:1px solid transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,0.30),inset 0 -1px 0 rgba(255,255,255,0.06),inset 1px 0 0 rgba(255,255,255,0.10),inset 0 0 18px rgba(255,255,255,0.05),0 12px 32px rgba(0,0,0,0.38),0 2px 6px rgba(0,0,0,0.25);backdrop-filter:blur(22px) saturate(190%);-webkit-backdrop-filter:blur(22px) saturate(190%)}
+.gd::before{background:linear-gradient(140deg,rgba(255,255,255,0.70),rgba(255,255,255,0.10) 34%,rgba(255,255,255,0.04) 64%,rgba(255,255,255,0.45))}
+.gl{background:linear-gradient(135deg,rgba(255,255,255,0.66),rgba(255,255,255,0.30) 55%,rgba(255,255,255,0.50));border:1px solid transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,0.95),inset 0 -1px 0 rgba(255,255,255,0.35),inset 0 0 18px rgba(255,255,255,0.35),0 10px 30px rgba(30,30,50,0.14),0 1px 3px rgba(0,0,0,0.08);backdrop-filter:blur(22px) saturate(185%);-webkit-backdrop-filter:blur(22px) saturate(185%)}
+.gl::before{background:linear-gradient(140deg,rgba(255,255,255,1),rgba(255,255,255,0.25) 36%,rgba(255,255,255,0.15) 64%,rgba(255,255,255,0.85))}
+.pd{box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,0.32),rgba(255,255,255,0.15));border:1px solid rgba(255,255,255,0.16);box-shadow:inset 0 1px 0 rgba(255,255,255,0.55),inset 0 -1px 0 rgba(255,255,255,0.12),inset 0 0 12px rgba(255,255,255,0.10),0 6px 16px rgba(0,0,0,0.35);backdrop-filter:blur(10px) saturate(180%);-webkit-backdrop-filter:blur(10px) saturate(180%);will-change:transform}
+.pl{box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,0.98),rgba(255,255,255,0.82));border:1px solid rgba(255,255,255,0.9);box-shadow:inset 0 1px 0 #FFFFFF,0 4px 14px rgba(20,20,30,0.16),0 1px 2px rgba(0,0,0,0.08);will-change:transform}
+[style*="overflow-y: auto"]{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+[style*="translateX"]{will-change:transform}
+.scr{backface-visibility:hidden}
 .sw{scrollbar-width:none;-ms-overflow-style:none}
 .sw::-webkit-scrollbar{display:none}
 .scr{animation:scrIn .34s cubic-bezier(.2,.8,.2,1) both}
 .fade{animation:fadeIn .3s ease both}
-@keyframes scrIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes scrIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .rng{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:transparent;touch-action:pan-y;outline:none}
 .rng::-webkit-slider-runnable-track{height:28px;background:transparent}
@@ -64,6 +71,7 @@ button:active{transform:scale(.965)}
   </div>
   <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 110px">
     <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px"><h2 style="margin: 0; font-size: 18px; font-weight: 600">{{s.fromSources}}</h2><span style="font-size: 12px; color: {{c.muted}}">{{count}} {{s.works}}</span></div>
+    <sc-if value="{{ homeEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 56px 8px; text-align: center; font-size: 14px; line-height: 1.8; color: {{c.muted}}">{{s.homeEmpty}}</div></sc-if>
     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px">
       <sc-for list="{{items}}" as="item" hint-placeholder-count="6">
         <button onClick="{{ item.open }}" onPointerDown="{{ item.lpDown }}" onPointerUp="{{ item.lpEnd }}" onPointerLeave="{{ item.lpEnd }}" onPointerCancel="{{ item.lpEnd }}" onContextMenu="{{ item.ctx }}" style="padding: 0; border: 0; background: transparent; color: {{c.fg}}; display: flex; flex-direction: column; gap: 8px; min-width: 0; text-align: start; user-select: none; -webkit-touch-callout: none">
@@ -263,6 +271,30 @@ button:active{transform:scale(.965)}
 </div>
 </sc-if>
 
+<!-- ============ PROFILE ============ -->
+<sc-if value="{{ v.profile }}" hint-placeholder-val="{{ false }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 56px 16px 4px; flex-shrink: 0">
+    <button onClick="{{ back }}" aria-label="{{s.back}}" class="{{gc}}" style="width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{c.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <h1 style="margin: 0; font-size: 24px; font-weight: 700">{{s.editProfile}}</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 24px 24px 24px; display: flex; flex-direction: column; align-items: center; gap: 22px">
+    <label for="pfp-file" style="position: relative; width: 112px; height: 112px; border-radius: 56px; flex-shrink: 0; background: {{accent}}; color: {{c.onaccent}}; font-size: 44px; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden">{{user.initial}}<span style="position: absolute; inset: 0; background-image: {{user.photoCss}}; background-size: cover; background-position: center"></span></label>
+    <input id="pfp-file" type="file" accept="image/*" onChange="{{ onPhoto }}" style="position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none">
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center">
+      <label for="pfp-file" class="{{gc}}" style="height: 44px; padding: 0 20px; border-radius: 22px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: {{c.fg}}">{{s.changePhoto}}</label>
+      <sc-if value="{{ hasOwnPhoto }}" hint-placeholder-val="{{ false }}"><button onClick="{{ removePhoto }}" style="height: 44px; padding: 0 20px; border-radius: 22px; border: 1px solid {{c.border}}; background: transparent; color: {{c.fg}}; font-size: 14px; font-weight: 500">{{s.removePhoto}}</button></sc-if>
+    </div>
+    <div style="width: 100%; display: flex; flex-direction: column; gap: 8px">
+      <label for="nick" style="font-size: 14px; font-weight: 600">{{s.nickname}}</label>
+      <input id="nick" type="text" maxlength="24" value="{{nick}}" onChange="{{ onNick }}" placeholder="{{s.nickHint}}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 14px; border: 1px solid {{c.border}}; background: {{c.surface}}; color: {{c.fg}}; font-size: 16px; outline: none">
+      <span style="font-size: 12px; line-height: 1.7; color: {{c.muted}}">{{s.nickNote}}</span>
+    </div>
+  </div>
+  <div style="flex-shrink: 0; padding: 12px 20px 34px"><button onClick="{{ back }}" style="width: 100%; height: 52px; border: 0; border-radius: 26px; background: {{accent}}; color: {{c.onaccent}}; font-size: 16px; font-weight: 700">{{s.done}}</button></div>
+</div>
+</sc-if>
+
 <!-- ============ NOTIFICATIONS ============ -->
 <sc-if value="{{ v.updates }}" hint-placeholder-val="{{ false }}">
 <div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
@@ -278,6 +310,7 @@ button:active{transform:scale(.965)}
         <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span dir="{{u.tdir}}" style="font-size: 15px; font-weight: 600; text-align: left">{{u.title}}</span><span style="font-size: 13px">{{u.line}}</span><span style="font-size: 12px; color: {{c.muted}}">{{u.when}}</span></div>
       </button>
     </sc-for>
+    <sc-if value="{{ updatesEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 48px 8px; text-align: center; font-size: 14px; line-height: 1.8; color: {{c.muted}}">{{s.updatesEmpty}}</div></sc-if>
   </div>
 </div>
 </sc-if>
@@ -299,6 +332,7 @@ button:active{transform:scale(.965)}
         <button role="switch" aria-checked="{{sr.on}}" aria-label="{{sr.name}}" onClick="{{ sr.flip }}" style="width: 52px; height: 44px; border: 0; background: transparent; padding: 0; flex-shrink: 0"><span style="position: relative; width: 48px; height: 28px; border-radius: 14px; background: {{sr.track}}; display: block; transition: background-color .28s ease"><span style="position: absolute; top: 3px; left: {{sr.knob}}; width: 22px; height: 22px; border-radius: 11px; background: {{c.bg}}; display: block; transition: left .32s cubic-bezier(.22,1.25,.36,1)"></span></span></button>
       </div>
     </sc-for>
+    <sc-if value="{{ srcEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 40px 8px; text-align: center; font-size: 14px; line-height: 1.8; color: {{c.muted}}">{{s.sourcesEmpty}}</div></sc-if>
   </div>
 </div>
 </sc-if>
@@ -358,10 +392,11 @@ button:active{transform:scale(.965)}
         </button>
       </sc-if>
       <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ false }}">
-        <div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px">
+        <button onClick="{{ goProfile }}" style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 0; background: transparent; color: {{c.fg}}; text-align: start">
           <div style="width: 48px; height: 48px; border-radius: 24px; flex-shrink: 0; background: {{accent}}; color: {{c.onaccent}}; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden">{{user.initial}}<span style="position: absolute; inset: 0; background-image: {{user.photoCss}}; background-size: cover; background-position: center"></span></div>
-          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600; word-break: break-all">{{user.email}}</span><span style="font-size: 12px; color: {{c.muted}}">{{s.synced}}</span></div>
-        </div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600; word-break: break-word">{{user.name}}</span><span style="font-size: 12px; color: {{c.muted}}">{{s.editProfile}}</span></div>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+        </button>
         <button onClick="{{ signOut }}" style="display: flex; align-items: center; min-height: 52px; padding: 0 16px; border: 0; border-top: 1px solid {{c.line}}; background: transparent; color: {{c.fg}}; font-size: 15px; text-align: start">{{s.signout}}</button>
       </sc-if>
     </div>
@@ -394,7 +429,7 @@ button:active{transform:scale(.965)}
       <a href="https://instagram.com/wvm" target="_blank" aria-label="Instagram @wvm" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: {{c.fg}}; text-decoration: none; font-size: 14px">
         <span style="color: {{c.muted}}">{{s.madeBy}}</span>
         <span style="font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px">wvm</span>
-        <span style="position: relative; width: 28px; height: 28px; border-radius: 14px; overflow: hidden; background: {{c.surface2}}; border: 1px solid {{c.border}}; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0">W<span style="position: absolute; inset: 0; background-image: url(./avatar.jpg), url(https://unavatar.io/instagram/wvm); background-size: cover; background-position: center"></span></span>
+        <span style="position: relative; width: 28px; height: 28px; border-radius: 14px; overflow: hidden; background: {{c.surface2}}; border: 1px solid {{c.border}}; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0">W<span style="position: absolute; inset: 0; background-image: {{igCss}}; background-size: cover; background-position: center"></span></span>
       </a>
       <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; line-height: 1.5; color: {{c.muted}}">
         <sc-for list="{{appInfo}}" as="ai" hint-placeholder-count="3"><span>{{ai.text}}</span></sc-for>
@@ -595,11 +630,11 @@ class Component extends DCLogic {
     return out.sort((x, y) => x.score - y.score);
   }
   _boot() {
-    this._K = ['saved', 'srcOn', 'mode', 'libView', 'rmode', 'nvFont', 'nvSize', 'nvLine', 'nvPara', 'nvMargin', 'nvAlign', 'nvTheme', 'dlc', 'prog'];
-    try { const o = JSON.parse(localStorage.getItem('roxy.state') || 'null'); if (o && o.data) { this._ts = o.ts || 0; this._last = JSON.stringify(o.data); this.setState(o.data); } } catch (_) {}
+    this._K = ['saved', 'srcOn', 'mode', 'libView', 'rmode', 'nvFont', 'nvSize', 'nvLine', 'nvPara', 'nvMargin', 'nvAlign', 'nvTheme', 'dlc', 'prog', 'profile', 'seenSig'];
+    try { const o = JSON.parse(localStorage.getItem('roxy.state') || 'null'); if (o && o.data) { let dd = o.data; if (dd.v !== 2) { const keep = {}; ['mode', 'libView', 'rmode', 'nvFont', 'nvSize', 'nvLine', 'nvPara', 'nvMargin', 'nvAlign', 'nvTheme'].forEach((k) => { if (dd[k] !== undefined) keep[k] = dd[k]; }); dd = keep; } this._ts = o.ts || 0; this._last = JSON.stringify(dd); this.setState(dd); } } catch (_) {}
     if (window.RoxyAuth) window.RoxyAuth.onChange((u) => { this.setState({ user: u || null, signedIn: !!u }); if (u) this._pull(); });
   }
-  _snap() { const st = this.state || {}; const d = {}; (this._K || []).forEach((k) => { if (st[k] !== undefined) d[k] = st[k]; }); return d; }
+  _snap() { const st = this.state || {}; const d = { v: 2 }; (this._K || []).forEach((k) => { if (st[k] !== undefined) d[k] = st[k]; }); return d; }
   componentDidUpdate() {
     if (!this._K) return;
     const j = JSON.stringify(this._snap());
@@ -615,12 +650,51 @@ class Component extends DCLogic {
   _pull() {
     window.RoxyAuth.load().then((r) => {
       const mine = this._ts || 0;
-      if (r && r.ts > mine) { this._ts = r.ts; this._last = JSON.stringify(r.data); this.setState(r.data || {}); try { localStorage.setItem('roxy.state', JSON.stringify(r)); } catch (_) {} }
-      else if (!r || r.ts < mine) window.RoxyAuth.save({ ts: mine || Date.now(), data: this._snap() }).catch(() => {});
+      const ok = !!(r && r.data && r.data.v === 2);
+      if (ok && r.ts > mine) { this._ts = r.ts; this._last = JSON.stringify(r.data); this.setState(r.data || {}); try { localStorage.setItem('roxy.state', JSON.stringify(r)); } catch (_) {} }
+      else if (!ok || r.ts < mine) window.RoxyAuth.save({ ts: mine || Date.now(), data: this._snap() }).catch(() => {});
     }).catch(() => {});
+  }
+  _loadIg() {
+    const U = 'wvm';
+    const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 300.0.0.0';
+    try { const c = localStorage.getItem('roxy.ig'); if (c) this.setState({ igPhoto: c }); } catch (_) {}
+    const done = (d, cache) => { this.setState({ igPhoto: d }); if (cache) { try { localStorage.setItem('roxy.ig', d); } catch (_) {} } };
+    const blobToData = (b) => new Promise((res, rej) => {
+      if (!b || b.size < 3000 || String(b.type).indexOf('image/') !== 0) { rej(new Error('bad')); return; }
+      const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = () => rej(new Error('bad')); fr.readAsDataURL(b);
+    });
+    const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
+    /* 1: straight from Instagram through the phone's own native HTTP (no browser CORS limits) */
+    const viaNative = () => {
+      if (!H) return Promise.reject(new Error('no native'));
+      return H.request({ url: 'https://www.instagram.com/api/v1/users/web_profile_info/?username=' + U, method: 'GET', headers: { 'User-Agent': UA, 'x-ig-app-id': '936619743392459', 'Accept': '*/*' } }).then((r) => {
+        let j = r.data; if (typeof j === 'string') j = JSON.parse(j);
+        const u = j && j.data && j.data.user && (j.data.user.profile_pic_url_hd || j.data.user.profile_pic_url);
+        if (!u) throw new Error('no url');
+        return H.request({ url: u, method: 'GET', responseType: 'blob' }).then((x) => {
+          if (!x.data || String(x.data).length < 4000) throw new Error('bad');
+          const h = x.headers || {}; const ct = h['Content-Type'] || h['content-type'] || 'image/jpeg';
+          return 'data:' + String(ct).split(';')[0] + ';base64,' + x.data;
+        });
+      });
+    };
+    const viaUnavatar = () => fetch('https://unavatar.io/instagram/' + U + '?fallback=false&ttl=1h', { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('bad'); return r.blob(); }).then(blobToData);
+    const viaMicrolink = () => fetch('https://api.microlink.io/?url=' + encodeURIComponent('https://www.instagram.com/' + U + '/')).then((r) => r.json()).then((j) => {
+      const u = j && j.data && j.data.image && j.data.image.url; if (!u) throw new Error('no url');
+      return fetch(u).then((r) => { if (!r.ok) throw new Error('bad'); return r.blob(); }).then(blobToData).catch(() => ({ link: u }));
+    });
+    const viaFile = () => fetch('./avatar.jpg', { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('bad'); return r.blob(); }).then(blobToData);
+    const chain = [viaNative, viaUnavatar, viaMicrolink, viaFile];
+    const next = (i) => {
+      if (i >= chain.length) return;
+      chain[i]().then((d) => { if (d && d.link) done(d.link, false); else done(d, true); }).catch(() => next(i + 1));
+    };
+    next(0);
   }
   componentDidMount() {
     this._boot();
+    this._loadIg();
     this._iv = setInterval(() => {
       const st = this.state || {}; const jobs = st.jobs || {};
       const ids = Object.keys(jobs);
@@ -650,6 +724,10 @@ class Component extends DCLogic {
     const pc = light ? 'pl' : 'pd';
     const screen = st.screen || 'home';
     const signedIn = !!st.signedIn;
+    const prof = st.profile || {};
+    const gU = st.user || {};
+    const shownName = String(prof.nick || '').trim() || gU.name || String(gU.email || '').split('@')[0] || 'Reader';
+    const shownPhoto = prof.photo || gU.photo || '';
     const go = (sc) => () => this.setState({ screen: sc });
 
     /* ---------- draggable segmented control (glass pill follows the finger) ---------- */
@@ -667,41 +745,37 @@ class Component extends DCLogic {
       };
       return {
         pw: 'calc((100% - ' + pad * 2 + 'px) / ' + n + ')',
-        pt: 'translateX(' + pos * 100 + '%) scale(' + 1 + ')',
-        ptr: d ? 'none' : 'transform .42s cubic-bezier(.22,1.1,.36,1)',
+        pt: 'translateX(' + pos * 100 + '%) scale(' + (d ? 1.1 : 1) + ')',
+        ptr: d ? 'transform .2s cubic-bezier(.22,1,.36,1)' : 'transform .42s cubic-bezier(.22,1.1,.36,1)',
         items: opts.map((x, i) => ({ ...x, fg: i === act ? (o.fg || c.fg) : (o.muted || c.muted), pick: () => set(x.id) })),
-        down: (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} this._dg = id; this.setState({ drag: { id, pos: at(e) } }); },
-        move: (e) => { if (this._dg === id) this.setState({ drag: { id, pos: at(e) } }); },
-        up: (e) => { if (this._dg !== id) return; this._dg = null; const p = Math.round(at(e)); this.setState({ drag: null }); set(opts[p].id); },
+        down: (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} this._dg = id; this._dga = Math.round(at(e)); this.setState({ drag: { id, pos: at(e) } }); },
+        move: (e) => {
+          if (this._dg !== id) return;
+          const p = at(e);
+          const pill = e.currentTarget.firstElementChild;
+          if (pill) { pill.style.transition = 'none'; pill.style.transform = 'translateX(' + p * 100 + '%) scale(1.1)'; }
+          const a2 = Math.round(p);
+          if (a2 !== this._dga) { this._dga = a2; this.setState({ drag: { id, pos: p } }); }
+        },
+        up: (e) => {
+          if (this._dg !== id) return; this._dg = null; this._dga = -1;
+          const p = Math.round(at(e));
+          const pill = e.currentTarget.firstElementChild;
+          if (pill) { pill.style.transition = 'transform .42s cubic-bezier(.22,1.1,.36,1)'; pill.style.transform = 'translateX(' + p * 100 + '%) scale(1)'; }
+          this.setState({ drag: null }); set(opts[p].id);
+        },
         cancel: () => { this._dg = null; this.setState({ drag: null }); }
       };
     };
 
     /* ---------- data ---------- */
-    const srcDefs = [
-      { id: 'a', name: 'MangaDex', initial: 'M', color: '#34343A', meta: 'Manga & manhwa · English · official API' },
-      { id: 'b', name: 'Arabic web source', initial: 'W', color: '#4C4C54', meta: 'Manga, manhwa & novels · Arabic · reads site pages' },
-      { id: 'c', name: 'Novel feed', initial: 'N', color: '#2B2B30', meta: 'Novels · English · RSS feed' }
-    ];
+    const srcDefs = [];
     const srcOn = st.srcOn || {};
     const srcIsOn = (id) => (id in srcOn ? !!srcOn[id] : true);
-    const srcName = { a: 'MangaDex', b: 'Arabic web source', c: 'Novel feed' };
+    const srcName = {};
 
     /* title language follows the source; synopsis is always Arabic (translated when the source is English) */
-    const base = [
-      { t: 'Dawn Blade', kind: 'manhwa', lang: 'en', src: 'a', color: '#42424A', unread: 12, ch: 130, pct: 85, d: 'محارب شاب يرث سيفًا قديمًا لا يضيء إلا عند الفجر، ويكتشف أن كل شروق يقرّبه من سرّ عائلته المنسية.' },
-      { t: 'Mountain Shadow', kind: 'manga', lang: 'en', src: 'a', color: '#34343A', unread: 3, ch: 48, pct: 40, d: 'في قرية جبلية معزولة تختفي الظلال كل شتاء، وفتاة واحدة فقط تتذكر السبب.' },
-      { t: 'Night Tower', kind: 'manhwa', lang: 'en', src: 'a', color: '#38383F', unread: 5, ch: 74, pct: 60, d: 'برج يظهر مع حلول الليل ولا يراه إلا من فقد شيئًا ثمينًا. وكل طابق يطلب ثمنًا جديدًا للصعود.' },
-      { t: 'Queen of Ash', kind: 'manhwa', lang: 'en', src: 'a', color: '#3E3E45', unread: 1, ch: 88, pct: 70, d: 'بعد سقوط مملكتها تعود الملكة من الرماد لتستعيد عرشها، لكن حلفاءها القدامى ليسوا كما عرفتهم.' },
-      { t: 'Wind Keeper', kind: 'manga', lang: 'en', src: 'a', color: '#303036', unread: 0, ch: 61, pct: 90, d: 'حارس يحمل الرياح في قارورة، ومهمته إيصال الرسائل بين مدن لم تعد تثق ببعضها.' },
-      { t: 'مدينة الزجاج', kind: 'manga', lang: 'ar', src: 'b', color: '#4C4C54', unread: 0, ch: 9, pct: 100, d: 'مدينة بُنيت كلها من الزجاج، وكل ما يحدث فيها يراه الجميع إلا جريمة واحدة لا يراها أحد.' },
-      { t: 'صدى القمر', kind: 'manga', lang: 'ar', src: 'b', color: '#2F2F35', unread: 2, ch: 3, pct: 20, d: 'تسمع فتاة صوتًا يردد أحلامها من القمر، وتبدأ رحلة لتعرف من الذي يتحدث إليها.' },
-      { t: 'مملكة الغروب', kind: 'manhwa', lang: 'ar', src: 'b', color: '#44444B', unread: 0, ch: 17, pct: 0, d: 'أمير منفي يقود جيشًا صغيرًا ليستعيد مملكة لا تشرق عليها الشمس إلا لحظة واحدة في اليوم.' },
-      { t: 'الراوي الأخير', kind: 'novel', lang: 'ar', src: 'b', color: '#2B2B30', unread: 0, ch: 22, pct: 35, d: 'آخر رجل يحفظ الحكايات القديمة عن ظهر قلب، يسافر بين الموانئ ليرويها قبل أن تُنسى.' },
-      { t: 'دفتر الغرباء', kind: 'novel', lang: 'ar', src: 'b', color: '#505058', unread: 0, ch: 40, pct: 50, d: 'دفتر قديم يمرّ بين الغرباء، يكتب كل منهم فيه سطرًا واحدًا، فتتشكل قصة لم يخطط لها أحد.' },
-      { t: 'Letters from the Sea', kind: 'novel', lang: 'en', src: 'c', color: '#46464E', unread: 2, ch: 15, pct: 20, d: 'رسائل تصل إلى ميناء صغير داخل زجاجات، وكل رسالة تحمل لغزًا من شخص لم يغادر الشاطئ قط.' },
-      { t: 'Dream Library', kind: 'novel', lang: 'en', src: 'c', color: '#3A3A41', unread: 0, ch: 6, pct: 0, d: 'مكتبة لا تُفتح إلا في الأحلام، وكل كتاب فيها يحكي حياة شخص لم يولد بعد.' }
-    ];
+    const base = [];
     const kindLabel = { manga: 'Manga', manhwa: 'Manhwa', novel: 'Novel' };
     const works = base.map((w, i) => ({ ...w, id: i, title: w.t, desc: w.d, tdir: w.lang === 'ar' ? 'rtl' : 'ltr', translated: w.lang === 'en',
       page: 3 + ((i * 7) % 25), srcLabel: srcName[w.src], kindLabel: kindLabel[w.kind], line: 'Ch. ' + w.ch, hasUnread: w.unread > 0, pctW: w.pct + '%' }));
@@ -709,9 +783,10 @@ class Component extends DCLogic {
     const curId = st.cur || 0;
     const prog = st.prog || {};
     const where = (x) => (prog[x.id] ? { ch: prog[x.id].ch, page: prog[x.id].page + 1 } : { ch: x.ch, page: x.page });
-    const w0 = works[curId];
+    const NIL = { id: -1, t: '', title: '', kind: 'manga', lang: 'en', src: '', color: '#2B2B30', unread: 0, ch: 1, pct: 0, d: '', desc: '', tdir: 'ltr', translated: false, page: 0, srcLabel: '', kindLabel: '', line: '', hasUnread: false, pctW: '0%' };
+    const w0 = works[curId] || NIL;
     const libMap = st.saved || {};
-    const libDef = { 0: 1, 1: 1, 2: 1, 5: 1, 8: 1, 10: 1 };
+    const libDef = {};
     const inLib = (id) => (id in libMap ? !!libMap[id] : !!libDef[id]);
     const saved = inLib(curId);
     const isNovel = w0.kind === 'novel';
@@ -732,11 +807,15 @@ class Component extends DCLogic {
       updatesHint: 'New chapters released for the works in your library. Tap one to continue from where you left off.',
       sourcesHint: 'A source is a site the app pulls works and chapters from. Turn any source on or off.',
       addSource: 'Add source', srcType: 'Source type', srcUrl: 'Source URL', srcName: 'Source name',
-      contains: 'Contains', testAdd: 'Test and add', testNote: 'Nothing is added until every field is read and checked. If a poster, title, description or chapter count cannot be read or does not match the site, it is flagged here and the source is not added.',
+      contains: 'Contains', testAdd: 'Test and add', testNote: 'Reading real websites is not connected yet, so sources cannot be added for now.',
       signin: 'Sign in', signout: 'Sign out', signinShort: 'Sync your library across devices',
       signinHint: 'Your library, sources and the last spot you reached in every title are saved and synced across your devices.',
       synced: 'Synced across your devices', theme: 'Appearance', novelReading: 'Novel reading',
       email: 'Email', password: 'Password', or: 'or', google: 'Continue with Google', guest: 'Skip, use without an account',
+      homeEmpty: 'Nothing here yet. Add a source from Settings, Sources, and its titles will appear here.',
+      sourcesEmpty: 'No sources yet. Tap Add source to connect your first site.',
+      updatesEmpty: 'No notifications yet.',
+      editProfile: 'Edit profile', changePhoto: 'Change photo', removePhoto: 'Remove photo', nickname: 'Nickname', nickHint: 'Your name in the app', nickNote: 'Shown instead of your email. Your photo and nickname sync with your account.', done: 'Done',
       sampleEn: 'He reached the harbor before sunrise, the fog wrapping the moored ships.',
       sampleAr: 'وصل إلى الميناء قبل أن تشرق الشمس، وكان الضباب يلفّ السفن الراسية.'
     };
@@ -773,12 +852,12 @@ class Component extends DCLogic {
     const dlIds = works.filter((x) => dlOf(x.id).length > 0 || jobs[x.id]).map((x) => x.id);
     const jobPct = (id) => (jobs[id] ? Math.round(jobs[id].done / jobs[id].total * 100) : 0);
     const latestOf = (x) => x.ch + x.unread;
-    const w1 = works[curId];
+    const w1 = works[curId] || NIL;
     const nowBusy = !!jobs[curId], nowDone = dlOf(curId).length >= latestOf(w1);
     w.dlIdle = !nowBusy && !nowDone; w.dlBusy = nowBusy; w.dlDone = !nowBusy && nowDone; w.dlPct = jobPct(curId) + '%';
     w.dlColor = nowDone && !nowBusy ? c.accentText : c.fg; w.dlGo = () => startJob(curId, rng(1, latestOf(w1)));
-    const sx = st.sheet != null ? works[st.sheet] : works[0];
-    const sOpen = st.sheet != null;
+    const sx = (st.sheet != null && works[st.sheet]) || NIL;
+    const sOpen = st.sheet != null && !!works[st.sheet];
     const sLatest = sx.ch + sx.unread, sDn = dlOf(sx.id).length, sBusy = !!jobs[sx.id];
     const sActs = [];
     if (sBusy) sActs.push({ label: 'Downloading…', sub: jobPct(sx.id) + '%', run: () => {} });
@@ -796,14 +875,14 @@ class Component extends DCLogic {
     const dlList = dlIds.map((id) => { const x = works[id]; const j = jobs[id]; const n = dlOf(id).length; const full = n >= latestOf(x);
       return { title: x.title, tdir: x.tdir, color: x.color, pct: j ? jobPct(id) + '%' : (full ? '100%' : Math.round(n / latestOf(x) * 100) + '%'),
         sub: j ? j.done + ' / ' + j.total + ' chapters' : n + ' of ' + latestOf(x) + ' chapters', open: () => this.setState({ cur: id, screen: 'detail', from: 'downloads', chOff: 0 }), status: j ? 'Downloading ' + jobPct(id) + '%' : (full ? 'Completed' : 'Saved'), remove: () => removeDl(id) }; });
-    const tw = st.toast != null ? works[st.toast] : works[0];
+    const tw = (st.toast != null && works[st.toast]) || NIL;
     const toast = { o: st.toast != null ? 1 : 0, t: st.toast != null ? 'translateY(' + (st.tdy || 0) + 'px)' : 'translateY(-90px)', pe: st.toast != null ? 'auto' : 'none',
       tr: this._ty != null ? 'none' : 'opacity .3s ease, transform .45s cubic-bezier(.2,.9,.3,1.1)',
       down: (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} this._ty = e.clientY; },
       move: (e) => { if (this._ty == null) return; this.setState({ tdy: Math.min(0, e.clientY - this._ty) }); },
       up: (e) => { if (this._ty == null) return; const dy = e.clientY - this._ty; this._ty = null; this.setState(dy < -24 ? { toast: null, tdy: 0 } : { tdy: 0 }); }, bg: light ? 'rgba(255,255,255,0.8)' : 'rgba(18,18,22,0.8)', title: tw.title, tdir: tw.tdir };
     const tested = !!st.tested;
-    const testRows = [{ label: 'Poster', value: 'Found' }, { label: 'Title', value: 'Mountain Shadow' }, { label: 'Description', value: 'Found · 142 characters' }, { label: 'Chapters', value: '48 found · latest #48' }, { label: 'Language', value: 'English' }];
+    const testRows = [];
     const resume = (x) => () => { const pg = prog[x.id]; this.setState({ cur: x.id, screen: x.kind === 'novel' ? 'novel' : 'reader', rfrom: 'library', page: pg ? pg.page : 0, chOff: pg ? pg.ch - x.ch : 0, hidden: false, prog: { ...prog, [x.id]: pg || { ch: x.ch, page: 0 } } }); };
 
     /* ---------- segmented controls ---------- */
@@ -847,9 +926,10 @@ class Component extends DCLogic {
         if (!r.moved) return;
         const tgt = page + sgn * Math.sign(dx);
         if (tgt < 0 || tgt > NP - 1) dx *= 0.25;
-        this.setState({ rdx: dx });
+        this._rdxv = dx; if (!this._rdRaf) this._rdRaf = requestAnimationFrame(() => { this._rdRaf = 0; this.setState({ rdx: this._rdxv }); });
       },
       up: (e) => {
+        if (this._rdRaf) { cancelAnimationFrame(this._rdRaf); this._rdRaf = 0; }
         const r = this._rd; this._rd = null; this._rdOn = false; if (!r) return;
         const dx = e.clientX - r.x;
         if (r.moved) {
@@ -906,16 +986,18 @@ class Component extends DCLogic {
       { label: 'Downloads', value: dlIds.length + (dlIds.length === 1 ? ' title' : ' titles') + (Object.keys(jobs).length ? ' · active' : ''), nav: true, go: go('downloads') }
     ].map((r, i) => ({ ...r, bt: i === 0 ? 'none' : '1px solid ' + c.line }));
 
+    const updList = works.filter((x) => x.unread > 0 && inLib(x.id));
+    const updSig = updList.map((x) => x.id + ':' + x.unread).join(',');
     const searchRes = this._search(st.q, works.filter((x) => srcIsOn(x.src)));
-    const backTo = { search: 'home', detail: st.from || 'home', reader: st.rfrom || 'detail', novel: st.rfrom || 'detail', add: 'sources', auth: 'settings', updates: 'home', sources: 'settings', novelset: st.nsFrom || 'settings', downloads: 'settings' };
+    const backTo = { search: 'home', detail: st.from || 'home', reader: st.rfrom || 'detail', novel: st.rfrom || 'detail', add: 'sources', auth: 'settings', profile: 'settings', updates: 'home', sources: 'settings', novelset: st.nsFrom || 'settings', downloads: 'settings' };
     const v = {};
-    ['home', 'library', 'search', 'detail', 'reader', 'novel', 'updates', 'sources', 'add', 'settings', 'auth', 'novelset', 'downloads'].forEach((k) => { v[k] = screen === k; });
+    ['home', 'library', 'search', 'detail', 'reader', 'novel', 'updates', 'sources', 'add', 'settings', 'auth', 'profile', 'novelset', 'downloads'].forEach((k) => { v[k] = screen === k; });
     const tabsOn = mainTabs.indexOf(screen) >= 0;
 
     return {
       c, gc, gcs, pc, accent, s, v, w, signedIn, signedOut: !signedIn, nv, nr, bars, rd,
       back: go(backTo[screen] || 'home'),
-      dlList, dlEmpty: dlList.length === 0, toast, goAdd: () => this.setState({ screen: 'add', tested: false }), sh, tested, testRows, testLabel: tested ? 'Add source' : 'Test source', testGo: () => (tested ? this.setState({ tested: false, screen: 'sources' }) : this.setState({ tested: true })), closeSheet: () => this.setState({ sheet: null }), goAuth: go('auth'), goNotifs: go('updates'),
+      dlList, dlEmpty: dlList.length === 0, toast, goAdd: () => this.setState({ screen: 'add', tested: false }), sh, tested, testRows, testLabel: 'Test source', testGo: () => this.setState({ tested: !tested }), closeSheet: () => this.setState({ sheet: null }), goAuth: go('auth'), goNotifs: () => this.setState({ screen: 'updates', seenSig: updSig }), updatesEmpty: updList.length === 0, homeEmpty: works.length === 0, srcEmpty: srcDefs.length === 0,
       goNovelFromReader: () => this.setState({ screen: 'novelset', nsFrom: 'novel' }),
       signOut: () => { try { window.RoxyAuth.signOut(); } catch (_) {} this.setState({ signedIn: false, user: null }); },
       doSignIn: () => {
@@ -925,7 +1007,26 @@ class Component extends DCLogic {
         window.RoxyAuth.signIn().then(() => this.setState({ authBusy: false, screen: 'settings' })).catch((e) => this.setState({ authBusy: false, authErr: window.RoxyAuth.explain(e) }));
       },
       authOp: st.authBusy ? 0.5 : 1, authLabel: st.authBusy ? 'Signing in…' : s.google, authErr: st.authErr || '',
-      user: { email: (st.user && st.user.email) || '', initial: (st.user && st.user.initial) || 'R', photoCss: st.user && st.user.photo ? 'url(' + st.user.photo + ')' : 'none' },
+      user: { name: shownName, email: gU.email || '', initial: shownName.charAt(0).toUpperCase() || 'R', photoCss: shownPhoto ? 'url("' + shownPhoto + '")' : 'none' },
+      nick: prof.nick || '', hasOwnPhoto: !!prof.photo,
+      goProfile: go('profile'),
+      igCss: st.igPhoto ? 'url("' + st.igPhoto + '")' : 'none',
+      onNick: (e) => this.setState({ profile: { ...(this.state.profile || {}), nick: e.target.value } }),
+      removePhoto: () => this.setState({ profile: { ...(this.state.profile || {}), photo: '' } }),
+      onPhoto: (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        const url = URL.createObjectURL(f); const img = new Image();
+        img.onload = () => {
+          const S = 256; const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+          const cx = cv.getContext('2d'); const m = Math.min(img.width, img.height);
+          cx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
+          const data = cv.toDataURL('image/jpeg', 0.86); URL.revokeObjectURL(url);
+          this.setState({ profile: { ...(this.state.profile || {}), photo: data } });
+        };
+        img.onerror = () => URL.revokeObjectURL(url);
+        img.src = url;
+        try { e.target.value = ''; } catch (_) {}
+      },
       goSearch: () => this.setState({ screen: 'search', q: '' }),
       q: st.q || '', onQ: (e) => this.setState({ q: e.target.value }),
       qIdle: !this._norm(st.q), qNone: !!this._norm(st.q) && searchRes.length === 0,
@@ -935,7 +1036,7 @@ class Component extends DCLogic {
       tabBar: { o: tabsOn ? 1 : 0, t: tabsOn ? 'none' : 'translateY(24px)', pe: tabsOn ? 'auto' : 'none' },
       items: visible.map((x) => ({ ...x, open: tap(open(x.id)), ...lpFor(x) })),
       count: visible.length,
-      bellCount: works.filter((x) => x.unread > 0 && inLib(x.id)).length, hasBell: works.some((x) => x.unread > 0 && inLib(x.id)),
+      bellCount: updList.length, hasBell: updList.length > 0 && updSig !== st.seenSig,
       libEmpty: libList.length === 0, libRows: libView === 'rows' && libList.length > 0, libPosters: libView === 'poster' && libList.length > 0,
       libHintText: libView === 'rows' ? 'Tap a title to resume where you stopped. Swipe a row to remove it from your library.' : 'Tap a title to resume where you stopped.',
       libItems: libList.map((x) => ({ ...x, line: lastRead(x), shortLine: 'Ch. ' + where(x).ch + ' · p. ' + where(x).page, resume: tap(resume(x)), ...lpFor(x), del: () => this.setState({ saved: { ...libMap, [x.id]: false } }) })),
