@@ -51,6 +51,8 @@ jobs:
         run: |
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          if [ -f ios/App/App/GoogleService-Info.plist ]; then cp ios/App/App/GoogleService-Info.plist Payload/App.app/GoogleService-Info.plist; fi
+          ls Payload/App.app | head -30
           zip -qry Roxy.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
