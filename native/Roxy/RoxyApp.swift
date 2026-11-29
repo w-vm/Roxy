@@ -18,6 +18,7 @@ struct RoxyApp: App {
             .environment(store)
             .environment(auth)
             .environment(dl)
+            .overlay(alignment: .top) { DownloadBanner().environment(dl) }
             .preferredColorScheme(appearance == "light" ? .light : .dark)
             .task { await auth.restore(store) }
             .onChange(of: store.version) { _, _ in auth.scheduleSync(store) }

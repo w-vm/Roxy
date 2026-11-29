@@ -1,5 +1,10 @@
 import Foundation
 import Observation
+import UserNotifications
+
+final class NoteDelegate: NSObject, UNUserNotificationCenterDelegate {
+    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .sound] }
+}
 
 struct DLItem: Codable, Identifiable, Hashable {
     var manga: Manga
@@ -13,6 +18,37 @@ struct DLItem: Codable, Identifiable, Hashable {
     var items: [DLItem] = []
     var progress: [String: Double] = [:]
     var error: String?
+    var jobTitle = ""
+    var jobChapter = ""
+    var jobDone = 0
+    var jobTotal = 0
+    var hidden = false
+    var finished: String?
+    @ObservationIgnored private let noteDelegate = NoteDelegate()
+    var active: Bool { jobTotal > 0 }
+    var pct: Double { jobTotal == 0 ? 0 : min(1, (Double(jobDone) + (progress.values.max() ?? 0)) / Double(jobTotal)) }
+
+    private func enqueue(_ m: Manga, _ n: Int) {
+        guard n > 0 else { return }
+        if jobTotal == 0 {
+            hidden = false; finished = nil; jobDone = 0; jobTotal = n; jobTitle = m.title
+            let c = UNUserNotificationCenter.current()
+            c.delegate = noteDelegate
+            c.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        } else { jobTotal += n }
+    }
+    private func step() {
+        jobDone += 1
+        guard jobDone >= jobTotal else { return }
+        let t = jobTitle, n = jobTotal
+        jobTotal = 0; jobDone = 0
+        let text = "\(n) \(n == 1 ? "chapter" : "chapters") of \(t) downloaded"
+        finished = text; hidden = false
+        let content = UNMutableNotificationContent()
+        content.title = "Download complete"; content.body = text; content.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+        Task { try? await Task.sleep(for: .seconds(4)); if finished == text { finished = nil } }
+    }
     @ObservationIgnored private let dir: URL
 
     init() {
@@ -53,6 +89,13 @@ struct DLItem: Codable, Identifiable, Hashable {
 
     func get(_ m: Manga, _ c: Chapter, _ src: MangaSource) async {
         guard !has(c), progress[c.id] == nil else { return }
+        enqueue(m, 1)
+        await fetch(m, c, src)
+    }
+
+    private func fetch(_ m: Manga, _ c: Chapter, _ src: MangaSource) async {
+        guard !has(c), progress[c.id] == nil else { step(); return }
+        jobChapter = c.name
         progress[c.id] = 0
         let f = folder(c)
         do {
@@ -73,10 +116,13 @@ struct DLItem: Codable, Identifiable, Hashable {
             self.error = "\(c.name): \(error.localizedDescription)"
         }
         progress[c.id] = nil
+        step()
     }
 
     func getAll(_ m: Manga, _ list: [Chapter], _ src: MangaSource) async {
-        for c in list where !has(c) { await get(m, c, src) }
+        let todo = list.filter { !has($0) && progress[$0.id] == nil }
+        enqueue(m, todo.count)
+        for c in todo { await fetch(m, c, src) }
     }
 
     func remove(_ c: Chapter) {

@@ -22,6 +22,16 @@ struct DetailView: View {
     @State private var msg: String?
     @State private var onlyExternal = false
 
+    var splitDL: Bool { dl.count(for: manga) > 0 && chapters.contains { !dl.has($0) } }
+    var ordered: [Chapter] {
+        guard dl.count(for: manga) > 0 else { return chapters }
+        return chapters.filter { dl.has($0) } + chapters.filter { !dl.has($0) }
+    }
+    var firstOther: String? { chapters.first { !dl.has($0) }?.id }
+    func sectionTitle(_ t: String) -> some View {
+        Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 14).padding(.bottom, 4)
+    }
     var asc: [Chapter] { chapters.filter { $0.ext == nil }.sorted { $0.number < $1.number } }
     var pos: ReadPos? { store.progress[manga.id] }
     var nextId: String? {
@@ -106,7 +116,13 @@ struct DetailView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 LazyVStack(spacing: 0) {
-                    ForEach(chapters) { c in
+                    ForEach(ordered) { c in
+                        if splitDL && c.id == ordered.first?.id {
+                            sectionTitle("Downloaded")
+                        }
+                        if splitDL && c.id == firstOther {
+                            sectionTitle("Not downloaded")
+                        }
                         HStack(spacing: 0) {
                             Button { Task { await openChapter(c, page: startPage(c)) } } label: {
                                 VStack(alignment: .leading, spacing: 3) {

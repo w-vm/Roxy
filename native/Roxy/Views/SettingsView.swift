@@ -44,7 +44,6 @@ struct SettingsView: View {
                 .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 110)
             }
             .navigationTitle("Settings")
-            .navigationDestination(for: Manga.self) { DetailView(manga: $0) }
             .sheet(isPresented: $editing) { ProfileEditView() }
         }
     }
@@ -174,6 +173,7 @@ struct NovelReadingView: View {
 
 struct DownloadsView: View {
     @Environment(Downloads.self) var dl
+    @State private var open: Manga?
 
     var body: some View {
         List {
@@ -182,16 +182,23 @@ struct DownloadsView: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(dl.titles) { m in
-                NavigationLink(value: m) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(m.title).lineLimit(2)
-                        Text("\(dl.count(for: m)) chapters").font(.caption).foregroundStyle(.secondary)
+                Button { open = m } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(m.title).lineLimit(2).foregroundStyle(.primary)
+                            Text("\(dl.count(for: m)) chapters").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .swipeActions { Button("Delete", role: .destructive) { dl.removeAll(m) }.tint(.red) }
             }
         }
         .navigationTitle("Downloads")
+        .navigationDestination(item: $open) { DetailView(manga: $0) }
     }
 }
 
