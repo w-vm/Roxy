@@ -4,5 +4,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface JVMBridge : NSObject
 + (NSString *)callStaticString:(NSString *)cls method:(NSString *)method
                       javaHome:(NSString *)home classPath:(NSString *)classPath;
++ (NSString *)lastLog;
++ (void)clearLog;
 @end
 NS_ASSUME_NONNULL_END
