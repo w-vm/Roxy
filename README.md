@@ -5,8 +5,7 @@
 # Roxy
 
 
-A unified reader for manga, manhwa, and novels.  
-Add your sources. Read everything in one place.
+A unified reader for manga, manhwa, and novels. Add your sources. Read everything in one place.
 
 Named after Roxy Migurdia.
 
@@ -87,7 +86,6 @@ Without an account, everything stays local to the device. With an account, your 
 - Everyone who contributes sources, reports issues, and helps improve the app.
 - You, for reading.
 
-<div align="right">
 
 **— Roxy**  
 *The Migurdia of the Water*
