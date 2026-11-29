@@ -72,11 +72,9 @@ struct HomeView: View {
     @ViewBuilder func chips(_ s: MangaSource) -> some View {
         if !s.kinds.isEmpty || !s.genres.isEmpty {
             HStack(spacing: 8) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(s.kinds, id: \.0) { k in
-                            Chip(label: k.1, on: filter.kind == k.0) { filter.kind = k.0 }
-                        }
+                HStack(spacing: 6) {
+                    ForEach(s.kinds, id: \.0) { k in
+                        Chip(label: k.1, on: filter.kind == k.0) { filter.kind = k.0 }
                     }
                 }
                 if !s.genres.isEmpty {
@@ -85,13 +83,13 @@ struct HomeView: View {
                             Image(systemName: "tag")
                             if !filter.tags.isEmpty { Text("\(filter.tags.count)").font(.system(size: 13, weight: .bold)) }
                         }
-                        .padding(.horizontal, 14).frame(height: 34)
+                        .padding(.horizontal, 12).frame(height: 34)
                         .glassEffect(.regular, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal).padding(.bottom, 12)
+            .padding(.horizontal, 12).padding(.bottom, 12)
             .sheet(isPresented: $tagsOpen) { TagsSheet(genres: s.genres, selected: $filter.tags) }
         }
     }

@@ -18,6 +18,7 @@ struct DetailView: View {
     @State private var translated = false
     @State private var translating = false
     @State private var msg: String?
+    @State private var onlyExternal = false
 
     var body: some View {
         ScrollView {
@@ -57,6 +58,10 @@ struct DetailView: View {
                 }
                 Text("\(chapters.count) chapters").font(.headline)
                 if loading { ProgressView() }
+                if onlyExternal {
+                    Text("These chapters are hosted on the publisher's website and open in your browser.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 if !loading && chapters.isEmpty {
                     Text("No English or Arabic chapters are available for this title on this source.")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -86,7 +91,10 @@ struct DetailView: View {
             var list: [Chapter] = []
             if let s = store.source(manga.sourceId) { list = (try? await s.chapters(manga)) ?? [] }
             if list.isEmpty { list = dl.chapters(for: manga) }
-            chapters = list.sorted { $0.number > $1.number }
+            // Publisher-hosted (external) chapters only show when nothing is readable in-app.
+            let readable = list.filter { $0.ext == nil }
+            chapters = (readable.isEmpty ? list : readable).sorted { $0.number > $1.number }
+            onlyExternal = readable.isEmpty && !list.isEmpty
             loading = false
         }
         .task { await prepareDesc() }
