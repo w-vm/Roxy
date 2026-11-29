@@ -7,7 +7,6 @@
 
 A unified reader for manga, manhwa, and novels. Add your sources. Read everything in one place.
 
-Named after Roxy Migurdia.
 
 </div>
 
