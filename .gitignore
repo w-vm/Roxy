@@ -2,3 +2,4 @@ node_modules/
 ios/
 *.ipa
 .DS_Store
+native/EngineLibs/

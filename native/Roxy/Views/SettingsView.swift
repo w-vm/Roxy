@@ -39,6 +39,7 @@ struct SettingsView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    EngineTestCard()
                     footer
                 }
                 .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 110)

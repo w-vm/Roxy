@@ -12,7 +12,6 @@ targets:
   Roxy:
     type: application
     platform: iOS
-    sources: [Roxy]
     info:
       path: Roxy/Info.plist
       properties:
@@ -24,8 +23,45 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+    sources:
+      - Roxy
+      - path: EngineLibs/jdk
+        type: folder
+        buildPhase: resources
+      - path: EngineLibs/hello.jar
+        buildPhase: resources
     settings:
       base:
+        SWIFT_OBJC_BRIDGING_HEADER: Roxy/Engine/Roxy-Bridging-Header.h
+        HEADER_SEARCH_PATHS: ["$(SRCROOT)/EngineLibs/include", "$(SRCROOT)/EngineLibs/include/darwin"]
+        LIBRARY_SEARCH_PATHS: ["$(SRCROOT)/EngineLibs/ffi"]
+        OTHER_LDFLAGS:
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/zero/libjvm.a
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/libjava.a
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/libjimage.a
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/libzip.a
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/libverify.a
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/libnet.a
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/libnio.a
+          - -lffi
+          - -lc++
+          - -lz
+          - -liconv
+          - -framework
+          - Foundation
+          - -framework
+          - CoreFoundation
+          - -framework
+          - Security
+          - -framework
+          - SystemConfiguration
         PRODUCT_BUNDLE_IDENTIFIER: com.wvm.roxy
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO

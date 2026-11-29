@@ -1,7 +1,7 @@
 name: Native iOS
 on:
   push:
-    branches: [native, main]
+    branches: [native, main, engine]
     paths: ['native/**', '.github/workflows/native.yml']
   workflow_dispatch:
 permissions:
@@ -11,7 +11,21 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 26 }
       - run: brew install xcodegen
+      - name: Fetch iOS JDK + libffi, compile Hello.jar
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd native && mkdir -p EngineLibs && cd EngineLibs
+          TAG=$(gh release list --limit 30 --json tagName -q '[.[]|select(.tagName|startswith("jdk-ios-"))][0].tagName')
+          echo "JDK release: $TAG"
+          gh release download "$TAG" -p jdk-ios.tgz && tar -xzf jdk-ios.tgz && rm jdk-ios.tgz
+          mv jdk/include include
+          curl -fL -o support.zip https://download2.gluonhq.com/mobile/mobile-support-20250106.zip && unzip -q support.zip -d sup
+          mkdir ffi && cp $(find sup -path '*libffi*' -name 'libffi*.a' | head -1) ffi/libffi.a
+          mkdir out && javac --release 21 -d out ../EngineSrc/Hello.java && jar cf hello.jar -C out .
+          du -sh jdk include ffi hello.jar
       - name: Generate project
         run: cd native && xcodegen
       - name: Build
@@ -20,6 +34,14 @@ jobs:
           set -o pipefail
           xcodebuild -project Roxy.xcodeproj -scheme Roxy -configuration Release -sdk iphoneos CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|BUILD|warning: .*deprecated" | head -60
+      - name: Publish build log
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd native
+          { echo '```'; grep -E "error:|ld:|Undefined|undefined|BUILD|duplicate symbol" build.log | head -60; echo '```'; } > errs.txt || true
+          gh release delete engine-log --yes --cleanup-tag 2>/dev/null || true
+          gh release create engine-log --title "engine build log" --notes-file errs.txt
       - name: Package IPA
         run: |
           cd native
@@ -29,6 +51,6 @@ jobs:
         with: { name: Roxy-native, path: native/Roxy-native.ipa }
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: native-${{ github.run_number }}
-          name: Roxy native ${{ github.run_number }}
+          tag_name: engine-${{ github.run_number }}
+          name: Roxy engine ${{ github.run_number }}
           files: native/Roxy-native.ipa
