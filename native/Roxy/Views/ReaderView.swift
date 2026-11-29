@@ -12,13 +12,7 @@ struct ReaderView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(pages, id: \.self) { p in
-                        AsyncImage(url: URL(string: p)) { ph in
-                            switch ph {
-                            case .success(let i): i.resizable().scaledToFit()
-                            default: Rectangle().fill(.gray.opacity(0.15)).aspectRatio(0.7, contentMode: .fit)
-                                .overlay(ProgressView())
-                            }
-                        }
+                        PageImage(url: p)
                     }
                 }
             }

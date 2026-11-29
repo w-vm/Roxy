@@ -24,3 +24,24 @@ struct RepoIndex: Codable {
     var name: String
     var sources: [SourceDef]
 }
+
+/// Entry of a Mihon / Tachiyomi / Suwayomi style extension index (index.min.json).
+struct ExtSource: Codable { var name: String?; var lang: String?; var baseUrl: String? }
+struct ExtEntry: Codable {
+    var name: String
+    var pkg: String
+    var lang: String
+    var nsfw: Int?
+    var sources: [ExtSource]?
+    var def: SourceDef {
+        SourceDef(id: pkg, name: name.replacingOccurrences(of: "Tachiyomi: ", with: ""),
+                  lang: lang, type: "tachiyomi", baseUrl: sources?.first?.baseUrl, nsfw: nsfw == 1)
+    }
+}
+
+struct SyncData: Codable {
+    var library: [Manga]
+    var read: [String]
+    var repos: [String]
+    var installed: [SourceDef]
+}

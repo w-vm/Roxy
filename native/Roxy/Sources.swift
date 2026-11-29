@@ -11,7 +11,7 @@ protocol MangaSource {
 func makeSource(_ d: SourceDef) -> MangaSource? {
     switch d.type {
     case "mangadex": return MangaDexSource(def: d)
-    default: return nil
+    default: return nil  // "tachiyomi" = Android extension (APK), cannot run on iOS
     }
 }
 
@@ -28,14 +28,15 @@ struct MangaDexSource: MangaSource {
     }
     var base: [(String, String)] {
         [("limit", "30"), ("includes[]", "cover_art"), ("contentRating[]", "safe"),
-         ("contentRating[]", "suggestive"), ("availableTranslatedLanguage[]", "en")]
+         ("contentRating[]", "suggestive"), ("availableTranslatedLanguage[]", "en"), ("availableTranslatedLanguage[]", "ar")]
     }
     func parse(_ j: [String: Any]) -> [Manga] {
         (j["data"] as? [[String: Any]] ?? []).compactMap { m in
             guard let id = m["id"] as? String, let a = m["attributes"] as? [String: Any] else { return nil }
             let t = a["title"] as? [String: String] ?? [:]
             let title = t["en"] ?? t.values.first ?? "Untitled"
-            let d = (a["description"] as? [String: String])?["en"] ?? ""
+            let ds = a["description"] as? [String: String] ?? [:]
+            let d = ds["ar"] ?? ds["en"] ?? ds.values.first ?? ""
             var cover = ""
             for r in m["relationships"] as? [[String: Any]] ?? [] where (r["type"] as? String) == "cover_art" {
                 if let fn = (r["attributes"] as? [String: Any])?["fileName"] as? String {
@@ -52,7 +53,7 @@ struct MangaDexSource: MangaSource {
         parse(try await get("/manga", base + [("title", q)]))
     }
     func chapters(_ m: Manga) async throws -> [Chapter] {
-        let j = try await get("/manga/\(m.id)/feed", [("limit", "500"), ("translatedLanguage[]", "en"),
+        let j = try await get("/manga/\(m.id)/feed", [("limit", "500"), ("translatedLanguage[]", "en"), ("translatedLanguage[]", "ar"),
             ("order[chapter]", "asc"), ("contentRating[]", "safe"), ("contentRating[]", "suggestive"),
             ("contentRating[]", "erotica"), ("contentRating[]", "pornographic")])
         return (j["data"] as? [[String: Any]] ?? []).compactMap { c in

@@ -32,3 +32,55 @@ struct MangaGrid: View {
         .padding(.horizontal)
     }
 }
+
+/// Page image that works for both remote URLs and downloaded (file://) pages.
+struct PageImage: View {
+    let url: String
+    var body: some View {
+        if let u = URL(string: url), u.isFileURL, let img = UIImage(contentsOfFile: u.path) {
+            Image(uiImage: img).resizable().scaledToFit()
+        } else {
+            AsyncImage(url: URL(string: url)) { ph in
+                switch ph {
+                case .success(let i): i.resizable().scaledToFit()
+                default: Rectangle().fill(.gray.opacity(0.15)).aspectRatio(0.7, contentMode: .fit)
+                    .overlay(ProgressView())
+                }
+            }
+        }
+    }
+}
+
+struct Card<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(spacing: 0) { content }
+            .frame(maxWidth: .infinity)
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+struct Segment: View {
+    @Binding var value: String
+    let options: [(String, String)]
+    @Namespace private var ns
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.0) { o in
+                Button { withAnimation(.smooth) { value = o.0 } } label: {
+                    Text(o.1).font(.system(size: 14, weight: .semibold))
+                        .frame(maxWidth: .infinity).frame(height: 40)
+                        .background {
+                            if value == o.0 {
+                                Capsule().fill(.primary.opacity(0.16)).matchedGeometryEffect(id: "seg", in: ns)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(4).frame(width: 190)
+        .glassEffect(.regular, in: Capsule())
+    }
+}

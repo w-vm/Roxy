@@ -3,14 +3,23 @@ import SwiftUI
 @main
 struct RoxyApp: App {
     @State private var store = Store()
+    @State private var auth = Auth()
+    @State private var dl = Downloads()
+    @AppStorage("appearance") private var appearance = "dark"
+
     var body: some Scene {
         WindowGroup {
-            TabView {
-                Tab("Home", image: "tab-hat") { HomeView() }
-                Tab("Library", image: "tab-panty") { LibraryView() }
-                Tab("Settings", image: "tab-staff") { SettingsView() }
+            TabView(selection: $store.tab) {
+                Tab("Home", image: "tab-hat", value: 0) { HomeView() }
+                Tab("Library", image: "tab-panty", value: 1) { LibraryView() }
+                Tab("Settings", image: "tab-staff", value: 2) { SettingsView() }
             }
             .environment(store)
+            .environment(auth)
+            .environment(dl)
+            .preferredColorScheme(appearance == "light" ? .light : .dark)
+            .task { await auth.restore(store) }
+            .onChange(of: store.version) { _, _ in auth.scheduleSync(store) }
         }
     }
 }

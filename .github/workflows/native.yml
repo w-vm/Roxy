@@ -18,7 +18,7 @@ jobs:
         run: |
           cd native
           set -o pipefail
-          xcodebuild -project Roxy.xcodeproj -scheme Roxy -configuration Release -sdk iphoneos \
+          xcodebuild -project Roxy.xcodeproj -scheme Roxy -configuration Release -sdk iphoneos CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|BUILD|warning: .*deprecated" | head -60
       - name: Package IPA
         run: |
