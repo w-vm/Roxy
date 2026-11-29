@@ -11,6 +11,7 @@ private let oldDefaultRepo = "https://raw.githubusercontent.com/w-vm/roxy/main/c
     var repos: [String] = []
     var currentSource: String = ""
     var read: Set<String> = []
+    var progress: [String: ReadPos] = [:]
     var tab = 0
     var version = 0
 
@@ -26,6 +27,7 @@ private let oldDefaultRepo = "https://raw.githubusercontent.com/w-vm/roxy/main/c
         r = r.map { $0 == oldDefaultRepo ? defaultRepo : $0 }
         repos = r
         read = Set(load("read", [String].self) ?? [])
+        progress = load("progress", [String: ReadPos].self) ?? [:]
         currentSource = d.string(forKey: "curSrc") ?? ""
     }
     func save(bump: Bool = true) {
@@ -35,6 +37,7 @@ private let oldDefaultRepo = "https://raw.githubusercontent.com/w-vm/roxy/main/c
         d.set(try? e.encode(installed), forKey: "src2")
         d.set(try? e.encode(repos), forKey: "repos")
         d.set(try? e.encode(Array(read)), forKey: "read")
+        d.set(try? e.encode(progress), forKey: "progress")
         d.set(currentSource, forKey: "curSrc")
         if bump { version += 1 }
     }
@@ -44,6 +47,11 @@ private let oldDefaultRepo = "https://raw.githubusercontent.com/w-vm/roxy/main/c
         save()
     }
     func markRead(_ c: Chapter) { read.insert(c.id); save() }
+    func setProgress(_ m: Manga, _ c: Chapter, page: Int, total: Int, bump: Bool = false) {
+        progress[m.id] = ReadPos(chapterId: c.id, number: c.number, name: c.name, page: page, total: total)
+        UserDefaults.standard.set(try? JSONEncoder().encode(progress), forKey: "progress")
+        if bump { version += 1 }
+    }
     func install(_ s: SourceDef) {
         if !installed.contains(where: { $0.id == s.id }) { installed.append(s); save() }
     }
@@ -102,11 +110,16 @@ private let oldDefaultRepo = "https://raw.githubusercontent.com/w-vm/roxy/main/c
     // MARK: sync
 
     func snapshot() -> SyncData {
-        SyncData(library: library, read: Array(read), repos: repos, installed: installed)
+        SyncData(library: library, read: Array(read), repos: repos, installed: installed, progress: progress)
     }
     func merge(_ r: SyncData) {
         for m in r.library where !library.contains(where: { $0.id == m.id }) { library.append(m) }
         read.formUnion(r.read)
+        for (k, v) in r.progress ?? [:] {
+            if let mine = progress[k] {
+                if v.number > mine.number || (v.number == mine.number && v.page > mine.page) { progress[k] = v }
+            } else { progress[k] = v }
+        }
         for u in r.repos where !repos.contains(u) { repos.append(u) }
         for s in r.installed where !installed.contains(where: { $0.id == s.id }) { installed.append(s) }
         save(bump: false)

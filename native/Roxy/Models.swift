@@ -40,6 +40,15 @@ struct ExtEntry: Codable {
     }
 }
 
+/// Where the reader stopped in a title.
+struct ReadPos: Codable, Hashable {
+    var chapterId: String
+    var number: Double
+    var name: String
+    var page: Int
+    var total: Int
+}
+
 struct SyncData: Codable {
     var library: [Manga]
     var read: [String]
@@ -47,4 +56,5 @@ struct SyncData: Codable {
     var installed: [SourceDef]
     var nick: String? = nil
     var avatar: String? = nil
+    var progress: [String: ReadPos]? = nil
 }

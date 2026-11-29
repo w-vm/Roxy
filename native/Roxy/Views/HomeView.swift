@@ -72,10 +72,13 @@ struct HomeView: View {
     @ViewBuilder func chips(_ s: MangaSource) -> some View {
         if !s.kinds.isEmpty || !s.genres.isEmpty {
             HStack(spacing: 8) {
-                HStack(spacing: 6) {
-                    ForEach(s.kinds, id: \.0) { k in
-                        Chip(label: k.1, on: filter.kind == k.0) { filter.kind = k.0 }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(s.kinds, id: \.0) { k in
+                            Chip(label: k.1, on: filter.kind == k.0) { filter.kind = k.0 }
+                        }
                     }
+                    .padding(.vertical, 2)
                 }
                 if !s.genres.isEmpty {
                     Button { tagsOpen = true } label: {
@@ -87,6 +90,7 @@ struct HomeView: View {
                         .glassEffect(.regular, in: Capsule())
                     }
                     .buttonStyle(.plain)
+                    .fixedSize()
                 }
             }
             .padding(.horizontal, 12).padding(.bottom, 12)

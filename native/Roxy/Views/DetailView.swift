@@ -1,9 +1,11 @@
 import SwiftUI
 
 struct Reading: Identifiable {
-    let chapter: Chapter
+    let chapters: [Chapter]
+    let index: Int
     let pages: [String]
-    var id: String { chapter.id }
+    let page: Int
+    var id: String { chapters[index].id }
 }
 
 struct DetailView: View {
@@ -19,6 +21,37 @@ struct DetailView: View {
     @State private var translating = false
     @State private var msg: String?
     @State private var onlyExternal = false
+
+    var asc: [Chapter] { chapters.filter { $0.ext == nil }.sorted { $0.number < $1.number } }
+    var pos: ReadPos? { store.progress[manga.id] }
+    var nextId: String? {
+        guard let p = pos else { return nil }
+        return asc.first { $0.number > p.number }?.id
+    }
+    var resume: (chapter: Chapter, page: Int, label: String)? {
+        let list = asc
+        if list.isEmpty { return nil }
+        if let p = pos {
+            if let c = list.first(where: { $0.id == p.chapterId }), !store.read.contains(c.id) {
+                return (c, p.page, "Continue · " + shortName(c) + " · p. \(p.page + 1)")
+            }
+            if let n = list.first(where: { $0.number > p.number }) {
+                return (n, 0, "Next · " + shortName(n))
+            }
+            return nil
+        }
+        return (list[0], 0, "Start reading")
+    }
+    func shortName(_ c: Chapter) -> String { c.name.components(separatedBy: " — ").first ?? c.name }
+    func startPage(_ c: Chapter) -> Int {
+        if let p = pos, p.chapterId == c.id, !store.read.contains(c.id) { return p.page }
+        return 0
+    }
+    func tag(_ c: Chapter) -> String? {
+        if let p = pos, c.id == p.chapterId, !store.read.contains(c.id) { return "Continue · page \(p.page + 1) of \(p.total)" }
+        if c.id == nextId { return "Next" }
+        return nil
+    }
 
     var body: some View {
         ScrollView {
@@ -45,6 +78,12 @@ struct DetailView: View {
                             .buttonStyle(.glass)
                             .disabled(store.source(manga.sourceId) == nil)
                         }
+                        if let r = resume {
+                            Button { Task { await openChapter(r.chapter, page: r.page) } } label: {
+                                Label(r.label, systemImage: "play.fill").lineLimit(1)
+                            }
+                            .buttonStyle(.glass)
+                        }
                     }
                 }
                 if !shown.isEmpty {
@@ -69,12 +108,17 @@ struct DetailView: View {
                 LazyVStack(spacing: 0) {
                     ForEach(chapters) { c in
                         HStack(spacing: 0) {
-                            Button { Task { await openChapter(c) } } label: {
-                                Text(c.name + (c.ext != nil ? "  ↗" : ""))
-                                    .foregroundStyle(store.read.contains(c.id) ? Color.secondary : Color.primary)
-                                    .multilineTextAlignment(.leading)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.vertical, 14).contentShape(Rectangle())
+                            Button { Task { await openChapter(c, page: startPage(c)) } } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(c.name + (c.ext != nil ? "  ↗" : ""))
+                                        .foregroundStyle(store.read.contains(c.id) ? Color.secondary : Color.primary)
+                                        .multilineTextAlignment(.leading)
+                                    if let t = tag(c) {
+                                        Text(t).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 14).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             dlButton(c)
@@ -98,7 +142,10 @@ struct DetailView: View {
             loading = false
         }
         .task { await prepareDesc() }
-        .fullScreenCover(item: $reading) { r in ReaderView(chapter: r.chapter, pages: r.pages) }
+        .fullScreenCover(item: $reading) { r in
+            ReaderView(manga: manga, chapters: r.chapters, index: r.index, pages: r.pages, page: r.page)
+                .environment(store).environment(dl)
+        }
         .alert("Error", isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
             Button("OK") {}
         } message: { Text(msg ?? "") }
@@ -144,7 +191,7 @@ struct DetailView: View {
         }
     }
 
-    func openChapter(_ c: Chapter) async {
+    func openChapter(_ c: Chapter, page: Int = 0) async {
         if let e = c.ext, let u = URL(string: e) { store.markRead(c); openURL(u); return }
         var pages: [String]
         if let local = dl.pages(c) {
@@ -154,7 +201,8 @@ struct DetailView: View {
             do { pages = try await s.pages(c) } catch { msg = error.localizedDescription; return }
         }
         if pages.isEmpty { msg = "This chapter has no pages."; return }
-        store.markRead(c)
-        reading = Reading(chapter: c, pages: pages)
+        let list = asc
+        guard let idx = list.firstIndex(where: { $0.id == c.id }) else { return }
+        reading = Reading(chapters: list, index: idx, pages: pages, page: page)
     }
 }

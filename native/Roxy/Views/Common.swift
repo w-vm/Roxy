@@ -138,8 +138,8 @@ struct Chip: View {
     var body: some View {
         Button(action: action) {
             Text(label).font(.system(size: 13, weight: .semibold))
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 34)
+                .lineLimit(1)
+                .padding(.horizontal, 14).frame(height: 34)
                 .foregroundStyle(on ? Color(.systemBackground) : Color.primary)
                 .background(Capsule().fill(on ? Color.primary : Color.clear))
                 .glassEffect(.regular, in: Capsule())
