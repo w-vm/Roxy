@@ -431,6 +431,7 @@ button:active{transform:scale(.965)}
         <span style="font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px">wvm</span>
         <span style="position: relative; width: 28px; height: 28px; border-radius: 14px; overflow: hidden; background: {{c.surface2}}; border: 1px solid {{c.border}}; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0">W<span style="position: absolute; inset: 0; background-image: {{igCss}}; background-size: cover; background-position: center"></span></span>
       </a>
+      <span style="display: block; font-size: 10px; line-height: 1.5; color: {{c.muted}}; opacity: 0.7; word-break: break-all">{{igLog}}</span>
       <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; line-height: 1.5; color: {{c.muted}}">
         <sc-for list="{{appInfo}}" as="ai" hint-placeholder-count="3"><span>{{ai.text}}</span></sc-for>
       </div>
@@ -679,16 +680,31 @@ class Component extends DCLogic {
         });
       });
     };
+    const nativeImg = (u) => H.request({ url: u, method: 'GET', responseType: 'blob' }).then((x) => {
+      if (!x.data || String(x.data).length < 4000) throw new Error('img-small');
+      const h = x.headers || {}; const ct = h['Content-Type'] || h['content-type'] || 'image/jpeg';
+      return 'data:' + String(ct).split(';')[0] + ';base64,' + x.data;
+    });
+    const viaNativePage = () => {
+      if (!H) return Promise.reject(new Error('no-native'));
+      return H.request({ url: 'https://www.instagram.com/' + U + '/', method: 'GET', headers: { 'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uagent.php)', 'Accept': 'text/html' } }).then((r) => {
+        const t = String(r.data || ''); const m = t.match(/property="og:image"\s+content="([^"]+)"/i) || t.match(/content="([^"]+)"\s+property="og:image"/i);
+        if (!m) throw new Error('no-og:' + r.status);
+        return nativeImg(m[1].replace(/&amp;/g, '&'));
+      });
+    };
+    const viaGithub = () => fetch('https://avatars.githubusercontent.com/u/226934759?s=200&v=4', { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('bad'); return r.blob(); }).then(blobToData);
     const viaUnavatar = () => fetch('https://unavatar.io/instagram/' + U + '?fallback=false&ttl=1h', { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('bad'); return r.blob(); }).then(blobToData);
     const viaMicrolink = () => fetch('https://api.microlink.io/?url=' + encodeURIComponent('https://www.instagram.com/' + U + '/')).then((r) => r.json()).then((j) => {
       const u = j && j.data && j.data.image && j.data.image.url; if (!u) throw new Error('no url');
       return fetch(u).then((r) => { if (!r.ok) throw new Error('bad'); return r.blob(); }).then(blobToData).catch(() => ({ link: u }));
     });
     const viaFile = () => fetch('./avatar.jpg', { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('bad'); return r.blob(); }).then(blobToData);
-    const chain = [viaNative, viaUnavatar, viaMicrolink, viaFile];
+    const chain = [['native-api', viaNative], ['native-page', viaNativePage], ['unavatar', viaUnavatar], ['microlink', viaMicrolink], ['github', viaGithub], ['file', viaFile]];
+    const log = [];
     const next = (i) => {
-      if (i >= chain.length) return;
-      chain[i]().then((d) => { if (d && d.link) done(d.link, false); else done(d, true); }).catch(() => next(i + 1));
+      if (i >= chain.length) { this.setState({ igLog: log.join(' · ') }); return; }
+      chain[i][1]().then((d) => { if (d && d.link) done(d.link, false); else done(d, true); this.setState({ igLog: 'ok: ' + chain[i][0] }); }).catch((e) => { log.push(chain[i][0] + ' ' + String((e && e.message) || e).slice(0, 24)); next(i + 1); });
     };
     next(0);
   }
@@ -1010,6 +1026,7 @@ class Component extends DCLogic {
       user: { name: shownName, email: gU.email || '', initial: shownName.charAt(0).toUpperCase() || 'R', photoCss: shownPhoto ? 'url("' + shownPhoto + '")' : 'none' },
       nick: prof.nick || '', hasOwnPhoto: !!prof.photo,
       goProfile: go('profile'),
+      igLog: st.igLog || '',
       igCss: st.igPhoto ? 'url("' + st.igPhoto + '")' : 'none',
       onNick: (e) => this.setState({ profile: { ...(this.state.profile || {}), nick: e.target.value } }),
       removePhoto: () => this.setState({ profile: { ...(this.state.profile || {}), photo: '' } }),
