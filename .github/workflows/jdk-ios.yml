@@ -1,5 +1,9 @@
 name: Build JDK for iOS (zero/interpreter)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [engine]
+    paths: ['.github/workflows/jdk-ios.yml']
 jobs:
   jdk:
     runs-on: macos-15
