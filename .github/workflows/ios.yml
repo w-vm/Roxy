@@ -1,0 +1,41 @@
+name: Build iOS (unsigned IPA)
+on:
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "Optional: your GitHub Pages URL. The app then loads the UI from it and updates without reinstalling."
+        required: false
+        default: ""
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: npm install
+      - name: Live URL (optional)
+        if: ${{ inputs.server_url != '' }}
+        run: |
+          jq --arg u "${{ inputs.server_url }}" '.server = {url: $u}' capacitor.config.json > tmp.json
+          mv tmp.json capacitor.config.json
+      - name: Create iOS project
+        run: |
+          npx cap add ios
+          npx cap sync ios
+      - name: Build (no signing)
+        run: |
+          if [ -d ios/App/App.xcworkspace ]; then T="-workspace ios/App/App.xcworkspace"; else T="-project ios/App/App.xcodeproj"; fi
+          xcodebuild $T -scheme App -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry Roxy.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Roxy-ipa
+          path: Roxy.ipa
