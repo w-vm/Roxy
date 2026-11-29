@@ -6,6 +6,8 @@ on:
         description: "Optional: your GitHub Pages URL. The app then loads the UI from it and updates without reinstalling."
         required: false
         default: ""
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -58,3 +60,9 @@ jobs:
         with:
           name: Roxy-ipa
           path: Roxy.ipa
+      - name: Publish IPA to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Roxy build ${{ github.run_number }}
+          files: Roxy.ipa
