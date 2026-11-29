@@ -58,6 +58,6 @@ static NSString *gErr = nil;
 // HotSpot (zero, iOS) references W^X helpers that are only compiled for macOS; JIT is off
 // on iOS so they can be no-ops. Names are the Itanium-mangled symbols libjvm.a expects.
 int DefaultWXWriteMode = 0;
-bool jvm_jit_exec_enabled __asm__("_ZN2os16_jit_exec_enabledE") = false;
-void jvm_thread_wx_enable_write_impl(void) __asm__("_ZN2os27thread_wx_enable_write_implEv");
-void jvm_thread_wx_enable_write_impl(void) {}
+__attribute__((used)) bool jvm_jit_exec_enabled __asm__("__ZN2os16_jit_exec_enabledE") = false;
+void jvm_thread_wx_enable_write_impl(void) __asm__("__ZN2os27thread_wx_enable_write_implEv");
+__attribute__((used)) void jvm_thread_wx_enable_write_impl(void) {}
