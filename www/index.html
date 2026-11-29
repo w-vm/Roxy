@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Roxy</title>
+<script src="./rt/react.js"></script>
+<script src="./rt/react-dom.js"></script>
+<script src="./rt/support.js"></script>
+<script src="./firebase-config.js"></script>
+<script src="./roxy-auth.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Noto+Naskh+Arabic:wght@400;600&amp;family=Noto+Serif:wght@400;600&amp;family=Lora:wght@400;600&amp;family=Amiri:wght@400;700&amp;display=swap">
+<style>
+html,body{margin:0;background:#000;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
+.app-root{width:100vw !important;height:100vh !important;height:100dvh !important}
+[style*="overflow-y: auto"]>*,[style*="overflow-x: auto"]>*{flex-shrink:0}
+button,input{font-family:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.2,.8,.2,1),opacity .25s ease,background-color .25s ease,color .25s ease}
+button:active{transform:scale(.965)}
+.sg button:active{transform:none}
+.gd{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,0.55),inset -1px -1px 0 rgba(255,255,255,0.18),inset 0 0 22px rgba(255,255,255,0.10),0 12px 34px rgba(0,0,0,0.6);backdrop-filter:blur(7px) saturate(170%) brightness(1.15) contrast(1.05);-webkit-backdrop-filter:blur(7px) saturate(170%) brightness(1.15) contrast(1.05)}
+.gl{background:rgba(255,255,255,0.35);border:1px solid rgba(255,255,255,0.7);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,1),inset -1px -1px 0 rgba(255,255,255,0.6),inset 0 0 22px rgba(255,255,255,0.45),0 10px 30px rgba(20,20,30,0.2);backdrop-filter:blur(7px) saturate(160%) brightness(1.05);-webkit-backdrop-filter:blur(7px) saturate(160%) brightness(1.05)}
+.pd{box-sizing:border-box;background:rgba(255,255,255,0.17);border:1px solid rgba(255,255,255,0.24);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,0.5),inset -1px -1px 0 rgba(255,255,255,0.12),inset 0 0 14px rgba(255,255,255,0.10),0 6px 18px rgba(0,0,0,0.35)}
+.pl{box-sizing:border-box;background:rgba(255,255,255,0.9);border:1px solid #FFFFFF;box-shadow:inset 1.5px 1.5px 0 #FFFFFF,0 4px 14px rgba(20,20,30,0.18)}
+.sw{scrollbar-width:none;-ms-overflow-style:none}
+.sw::-webkit-scrollbar{display:none}
+.scr{animation:scrIn .34s cubic-bezier(.2,.8,.2,1) both}
+.fade{animation:fadeIn .3s ease both}
+@keyframes scrIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.rng{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:transparent;touch-action:pan-y;outline:none}
+.rng::-webkit-slider-runnable-track{height:28px;background:transparent}
+.rng::-moz-range-track{height:28px;background:transparent}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin-top:1px;border-radius:50%;background:#FFFFFF;border:1px solid rgba(0,0,0,0.12);box-shadow:inset 1.5px 1.5px 0 #FFFFFF,0 3px 10px rgba(0,0,0,0.4);cursor:grab}
+.rng::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#FFFFFF;border:1px solid rgba(0,0,0,0.12);box-shadow:0 3px 10px rgba(0,0,0,0.4)}
+</style>
+</helmet>
+<div dir="ltr" class="app-root" style="width: 390px; height: 844px; box-sizing: border-box; background: {{c.bg}}; color: {{c.fg}}; font-family: 'Inter', 'IBM Plex Sans Arabic', system-ui, sans-serif; overflow: hidden; position: relative">
+
+<!-- ============ HOME ============ -->
+<sc-if value="{{ v.home }}" hint-placeholder-val="{{ true }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 60px 16px 8px 20px; flex-shrink: 0">
+    <h1 style="margin: 0; font-size: 30px; font-weight: 700">{{s.brand}}</h1>
+    <div style="display: flex; gap: 8px">
+      <button onClick="{{ goNotifs }}" aria-label="{{s.updates}}" class="{{gc}}" style="position: relative; width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{c.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17v-6a6 6 0 1112 0v6l1.500 2h-15zM10 21.500h4"></path></svg>
+        <sc-if value="{{ hasBell }}" hint-placeholder-val="{{ true }}"><span style="position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; border-radius: 9px; background: {{accent}}; color: {{c.onaccent}}; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 4px; box-sizing: border-box">{{bellCount}}</span></sc-if>
+      </button>
+      <button onClick="{{ goSearch }}" aria-label="{{s.search}}" class="{{gc}}" style="width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{c.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+    </div>
+  </div>
+  <div style="padding: 8px 20px 12px; flex-shrink: 0">
+    <div class="{{gcs}}" onPointerDown="{{ segF.down }}" onPointerMove="{{ segF.move }}" onPointerUp="{{ segF.up }}" onPointerCancel="{{ segF.cancel }}" style="position: relative; display: flex; padding: 4px; border-radius: 26px; overflow: hidden; touch-action: pan-y; user-select: none">
+      <div class="{{pc}}" style="position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 22px; width: {{segF.pw}}; transform: {{segF.pt}}; transition: {{segF.ptr}}"></div>
+      <sc-for list="{{segF.items}}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="position: relative; flex: 1; height: 44px; border: 0; background: transparent; padding: 0; font-size: 14px; font-weight: 600; color: {{o.fg}}">{{o.label}}</button></sc-for>
+    </div>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 110px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px"><h2 style="margin: 0; font-size: 18px; font-weight: 600">{{s.fromSources}}</h2><span style="font-size: 12px; color: {{c.muted}}">{{count}} {{s.works}}</span></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px">
+      <sc-for list="{{items}}" as="item" hint-placeholder-count="6">
+        <button onClick="{{ item.open }}" onPointerDown="{{ item.lpDown }}" onPointerUp="{{ item.lpEnd }}" onPointerLeave="{{ item.lpEnd }}" onPointerCancel="{{ item.lpEnd }}" onContextMenu="{{ item.ctx }}" style="padding: 0; border: 0; background: transparent; color: {{c.fg}}; display: flex; flex-direction: column; gap: 8px; min-width: 0; text-align: start; user-select: none; -webkit-touch-callout: none">
+          <div style="position: relative; width: 100%; aspect-ratio: 2 / 3; border-radius: 12px; background: {{item.color}}; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; padding: 8px 8px 12px; box-sizing: border-box">
+            <span dir="{{item.tdir}}" style="font-size: 14px; font-weight: 700; color: #FFFFFF; text-align: center; line-height: 1.4">{{item.title}}</span>
+            <span style="position: absolute; top: 6px; left: 6px; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 8px; background: rgba(0,0,0,0.6); color: #FFFFFF">{{item.kindLabel}}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span dir="{{item.tdir}}" style="text-align: left; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{item.title}}</span><span style="font-size: 11px; color: {{c.muted}}">{{item.srcLabel}}</span></div>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ MY LIBRARY ============ -->
+<sc-if value="{{ v.library }}" hint-placeholder-val="{{ false }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 60px 16px 4px 20px; flex-shrink: 0">
+    <h1 style="margin: 0; font-size: 30px; font-weight: 700">{{s.library}}</h1>
+    <div class="{{gcs}}" onPointerDown="{{ segV.down }}" onPointerMove="{{ segV.move }}" onPointerUp="{{ segV.up }}" onPointerCancel="{{ segV.cancel }}" style="position: relative; display: flex; padding: 4px; border-radius: 26px; overflow: hidden; touch-action: pan-y; user-select: none">
+      <div class="{{pc}}" style="position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 22px; width: {{segV.pw}}; transform: {{segV.pt}}; transition: {{segV.ptr}}"></div>
+      <sc-for list="{{segV.items}}" as="o" hint-placeholder-count="2">
+        <button onClick="{{ o.pick }}" aria-label="{{o.label}}" style="position: relative; width: 44px; height: 44px; border: 0; background: transparent; padding: 0; color: {{o.fg}}; display: flex; align-items: center; justify-content: center">
+          <sc-if value="{{ o.grid }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"></rect><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"></rect><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"></rect><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"></rect></svg></sc-if>
+          <sc-if value="{{ o.list }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.500h16M4 12h16M4 17.500h16"></path></svg></sc-if>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+  <p style="margin: 0; padding: 4px 20px 14px; font-size: 13px; line-height: 1.7; color: {{c.muted}}">{{libHintText}}</p>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 110px">
+    <sc-if value="{{ libEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 40px 0; text-align: center; font-size: 14px; color: {{c.muted}}">{{s.libEmpty}}</div></sc-if>
+    <sc-if value="{{ libRows }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <sc-for list="{{libItems}}" as="li" hint-placeholder-count="4">
+          <div class="sw" style="display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 20px; flex-shrink: 0">
+            <button onClick="{{ li.resume }}" onPointerDown="{{ li.lpDown }}" onPointerUp="{{ li.lpEnd }}" onPointerLeave="{{ li.lpEnd }}" onPointerCancel="{{ li.lpEnd }}" onContextMenu="{{ li.ctx }}" style="flex: 0 0 100%; scroll-snap-align: start; user-select: none; -webkit-touch-callout: none; box-sizing: border-box; display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid {{c.line}}; border-radius: 20px; background: {{c.surface}}; color: {{c.fg}}; text-align: start">
+              <div style="width: 52px; height: 76px; border-radius: 9px; background: {{li.color}}; flex-shrink: 0"></div>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+                <span dir="{{li.tdir}}" style="font-size: 16px; font-weight: 600; text-align: left">{{li.title}}</span>
+                <span style="font-size: 12px; color: {{c.muted}}">{{li.line}}</span>
+                <div style="height: 4px; border-radius: 2px; background: {{c.line}}; overflow: hidden"><div style="width: {{li.pctW}}; height: 100%; background: {{accent}}"></div></div>
+              </div>
+              <sc-if value="{{ li.hasUnread }}" hint-placeholder-val="{{ true }}"><span style="min-width: 24px; height: 24px; border-radius: 12px; background: {{accent}}; color: {{c.onaccent}}; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 6px; box-sizing: border-box">+{{li.unread}}</span></sc-if>
+            </button>
+            <button onClick="{{ li.del }}" style="flex: 0 0 92px; scroll-snap-align: end; margin-left: 8px; border: 0; border-radius: 20px; background: {{c.fg}}; color: {{c.bg}}; font-size: 14px; font-weight: 700">{{s.remove}}</button>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ libPosters }}" hint-placeholder-val="{{ true }}">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px">
+        <sc-for list="{{libItems}}" as="li" hint-placeholder-count="6">
+          <button onClick="{{ li.resume }}" onPointerDown="{{ li.lpDown }}" onPointerUp="{{ li.lpEnd }}" onPointerLeave="{{ li.lpEnd }}" onPointerCancel="{{ li.lpEnd }}" onContextMenu="{{ li.ctx }}" style="padding: 0; border: 0; background: transparent; color: {{c.fg}}; display: flex; flex-direction: column; gap: 8px; min-width: 0; text-align: start; user-select: none; -webkit-touch-callout: none">
+            <div style="position: relative; width: 100%; aspect-ratio: 2 / 3; border-radius: 12px; background: {{li.color}}; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; padding: 8px 8px 14px; box-sizing: border-box">
+              <span dir="{{li.tdir}}" style="font-size: 14px; font-weight: 700; color: #FFFFFF; text-align: center; line-height: 1.4">{{li.title}}</span>
+              <sc-if value="{{ li.hasUnread }}" hint-placeholder-val="{{ true }}"><span style="position: absolute; top: 6px; right: 6px; min-width: 22px; height: 22px; border-radius: 11px; background: {{accent}}; color: {{c.onaccent}}; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box">+{{li.unread}}</span></sc-if>
+              <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,0.22)"><div style="width: {{li.pctW}}; height: 100%; background: #FFFFFF"></div></div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span dir="{{li.tdir}}" style="text-align: left; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{li.title}}</span><span style="font-size: 11px; color: {{c.muted}}">{{li.shortLine}}</span></div>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ DETAIL ============ -->
+<sc-if value="{{ v.detail }}" hint-placeholder-val="{{ false }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; padding: 56px 16px 8px; flex-shrink: 0">
+    <button onClick="{{ back }}" aria-label="{{s.back}}" class="{{gc}}" style="width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{c.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)"><path d="M9 5l7 7-7 7"></path></svg></button>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 8px 20px 32px">
+    <div style="display: flex; gap: 16px; align-items: flex-end">
+      <div dir="{{w.tdir}}" style="width: 116px; height: 174px; flex-shrink: 0; border-radius: 14px; background: {{w.color}}; display: flex; align-items: flex-end; justify-content: center; padding: 10px; box-sizing: border-box; font-size: 16px; font-weight: 700; color: #FFFFFF; text-align: center; line-height: 1.4">{{w.title}}</div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px">
+        <h1 dir="{{w.tdir}}" style="margin: 0; font-size: 24px; font-weight: 700; line-height: 1.3; text-align: left">{{w.title}}</h1>
+        <span style="font-size: 13px; color: {{c.muted}}">{{s.author}}</span>
+        <div style="display: flex; gap: 8px; align-items: center">
+          <span style="font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 8px; background: {{c.surface2}}">{{w.kindLabel}}</span>
+          <span style="font-size: 12px; color: {{c.accentText}}; font-weight: 600">{{s.ongoing}}</span>
+        </div>
+      </div>
+    </div>
+    <div style="display: flex; gap: 10px; margin-top: 20px">
+      <button onClick="{{ startRead }}" style="flex: 1; height: 48px; border: 0; border-radius: 24px; background: {{accent}}; color: {{c.onaccent}}; font-size: 15px; font-weight: 700">{{w.contLabel}}</button>
+      <button onClick="{{ toggleSaved }}" aria-pressed="{{ w.saved }}" class="{{gc}}" style="height: 48px; padding: 0 18px; border-radius: 24px; color: {{w.savedColor}}; font-size: 14px; font-weight: 600">{{w.savedLabel}}</button>
+      <button onClick="{{ w.dlGo }}" aria-label="Download all chapters" class="{{gc}}" style="width: 48px; height: 48px; flex-shrink: 0; border-radius: 24px; padding: 0; color: {{w.dlColor}}; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">
+        <sc-if value="{{ w.dlIdle }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"></path></svg></sc-if>
+        <sc-if value="{{ w.dlBusy }}" hint-placeholder-val="{{ false }}"><span>{{w.dlPct}}</span></sc-if>
+        <sc-if value="{{ w.dlDone }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"></path></svg></sc-if>
+      </button>
+    </div>
+    <div style="display: flex; align-items: baseline; justify-content: space-between; margin: 24px 0 8px"><h2 style="margin: 0; font-size: 18px; font-weight: 600">{{s.synopsis}}</h2>
+      <sc-if value="{{ w.translated }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: {{c.muted}}">{{s.autoTranslated}}</span></sc-if>
+    </div>
+    <p dir="rtl" lang="ar" style="margin: 0; font-size: 15px; line-height: 2; color: {{c.body}}; text-align: right; font-family: 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', system-ui, sans-serif">{{w.desc}}</p>
+    <h2 style="margin: 26px 0 8px; font-size: 18px; font-weight: 600">{{s.chapters}}</h2>
+    <div style="display: flex; flex-direction: column">
+      <sc-for list="{{chapters}}" as="ch" hint-placeholder-count="5">
+        <div style="display: flex; align-items: center; border-bottom: 1px solid {{c.line}}; opacity: {{ch.opacity}}">
+          <button onClick="{{ startRead }}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; min-height: 60px; padding: 8px 0; justify-content: center; border: 0; background: transparent; color: {{c.fg}}; text-align: left"><span style="font-size: 15px; font-weight: 500">{{ch.title}}</span><span style="font-size: 12px; color: {{c.muted}}">{{ch.meta}}</span></button>
+          <button onClick="{{ ch.dl }}" aria-label="Download chapter" style="width: 44px; height: 44px; border: 0; background: transparent; padding: 0; color: {{ch.dlColor}}; display: flex; align-items: center; justify-content: center">
+            <sc-if value="{{ ch.done }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.500l3 3 5-6"></path></svg></sc-if>
+            <sc-if value="{{ ch.todo }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"></path></svg></sc-if>
+          </button>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ MANGA READER ============ -->
+<sc-if value="{{ v.reader }}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="position: absolute; inset: 0; background: #000000; color: #F5F5F7; overflow: hidden">
+
+  <sc-if value="{{ rd.scroll }}" hint-placeholder-val="{{ true }}">
+    <div onClick="{{ toggleBars }}" style="position: absolute; inset: 0; overflow-y: auto; background: #000000">
+      <sc-for list="{{pages}}" as="pg" hint-placeholder-count="3">
+        <div style="position: relative; width: 100%; height: 560px; background: #131316; border-bottom: 2px solid #000; box-sizing: border-box; overflow: hidden">
+          <div style="position: absolute; top: 28px; left: 24px; right: 24px; height: 150px; background: #1D1D21; border-radius: 4px"></div>
+          <div style="position: absolute; top: 194px; left: 24px; width: 160px; height: 200px; background: #1D1D21; border-radius: 4px"></div>
+          <div style="position: absolute; top: 194px; right: 24px; width: 178px; height: 96px; background: #1D1D21; border-radius: 4px"></div>
+          <div style="position: absolute; top: 302px; right: 24px; width: 178px; height: 92px; background: #1D1D21; border-radius: 4px"></div>
+          <div style="position: absolute; top: 410px; left: 24px; right: 24px; height: 122px; background: #1D1D21; border-radius: 4px"></div>
+          <span style="position: absolute; bottom: 12px; left: 24px; font-size: 12px; color: #9A9AA2">{{pg.label}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ rd.paged }}" hint-placeholder-val="{{ false }}">
+    <div onPointerDown="{{ rd.down }}" onPointerMove="{{ rd.move }}" onPointerUp="{{ rd.up }}" onPointerCancel="{{ rd.cancel }}" style="position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; display: flex; align-items: center; background: #000000">
+      <div style="flex: 0 0 auto; display: flex; flex-direction: {{rd.rowDir}}; width: {{rd.stripW}}px; transform: translateX({{rd.stripX}}px); transition: {{rd.stripTr}}">
+        <sc-for list="{{pages}}" as="pg" hint-placeholder-count="3">
+          <div style="position: relative; flex: 0 0 {{rd.W}}px; width: {{rd.W}}px; height: 560px; background: #131316; box-sizing: border-box; overflow: hidden">
+            <div style="position: absolute; top: 28px; left: 24px; right: 24px; height: 150px; background: #1D1D21; border-radius: 4px"></div>
+            <div style="position: absolute; top: 194px; left: 24px; width: 160px; height: 200px; background: #1D1D21; border-radius: 4px"></div>
+            <div style="position: absolute; top: 194px; right: 24px; width: 178px; height: 96px; background: #1D1D21; border-radius: 4px"></div>
+            <div style="position: absolute; top: 302px; right: 24px; width: 178px; height: 92px; background: #1D1D21; border-radius: 4px"></div>
+            <div style="position: absolute; top: 410px; left: 24px; right: 24px; height: 122px; background: #1D1D21; border-radius: 4px"></div>
+            <span style="position: absolute; bottom: 12px; left: 24px; font-size: 12px; color: #9A9AA2">{{pg.label}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+  <div class="gd" style="position: absolute; top: 52px; left: 12px; right: 12px; border-radius: 28px; padding: 6px; display: flex; align-items: center; gap: 4px; opacity: {{bars.o}}; transform: {{bars.tTop}}; pointer-events: {{bars.pe}}; transition: opacity .3s ease, transform .38s cubic-bezier(.2,.8,.2,1)">
+    <button onClick="{{ back }}" aria-label="{{s.back}}" style="width: 44px; height: 44px; border: 0; background: transparent; color: #F5F5F7; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span dir="{{w.tdir}}" style="font-size: 15px; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{w.title}}</span><span style="font-size: 12px; color: #C9C9D0">{{w.chLabel}}</span></div>
+  </div>
+
+  <div class="gd" style="position: absolute; bottom: 30px; left: 12px; right: 12px; border-radius: 28px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; opacity: {{bars.o}}; transform: {{bars.tBot}}; pointer-events: {{bars.pe}}; transition: opacity .3s ease, transform .38s cubic-bezier(.2,.8,.2,1)">
+    <div style="display: flex; align-items: center; gap: 12px"><span style="font-size: 12px; color: #C9C9D0; white-space: nowrap">{{rd.counter}}</span>
+      <div style="position: relative; flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.2)"><div style="width: {{rd.prog}}; height: 100%; border-radius: 2px; background: #FFFFFF; transition: width .35s ease"></div></div>
+    </div>
+    <div class="gd sg" onPointerDown="{{ segR.down }}" onPointerMove="{{ segR.move }}" onPointerUp="{{ segR.up }}" onPointerCancel="{{ segR.cancel }}" style="position: relative; display: flex; padding: 4px; border-radius: 22px; overflow: hidden; touch-action: pan-y; user-select: none; box-shadow: none">
+      <div class="pd" style="position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 18px; width: {{segR.pw}}; transform: {{segR.pt}}; transition: {{segR.ptr}}"></div>
+      <sc-for list="{{segR.items}}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="position: relative; flex: 1; height: 38px; border: 0; background: transparent; padding: 0; font-size: 12px; font-weight: 600; color: {{o.fg}}">{{o.label}}</button></sc-for>
+    </div>
+    <div style="display: flex; justify-content: space-between">
+      <button onClick="{{ prevCh }}" style="border: 0; background: transparent; padding: 0; font-size: 13px; color: #F5F5F7; min-height: 44px; display: flex; align-items: center">{{s.prev}}</button>
+      <button onClick="{{ nextCh }}" style="border: 0; background: transparent; padding: 0; font-size: 13px; font-weight: 600; color: #FFFFFF; min-height: 44px; display: flex; align-items: center">{{s.next}}</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ NOVEL READER ============ -->
+<sc-if value="{{ v.novel }}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="position: absolute; inset: 0; display: flex; flex-direction: column; background: {{nr.bg}}; color: {{nr.fg}}">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 56px 16px 10px; flex-shrink: 0">
+    <button onClick="{{ back }}" aria-label="{{s.back}}" class="{{nr.gc}}" style="width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{nr.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <div style="display: flex; flex-direction: column; min-width: 0"><span dir="{{w.tdir}}" style="font-size: 15px; font-weight: 600; text-align: left">{{w.title}}</span><span style="font-size: 12px; color: {{nr.muted}}">{{w.chLabel}}</span></div>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px {{nr.pad}}px 130px">
+    <div dir="{{w.tdir}}" style="font-family: {{nr.family}}; font-size: {{nv.size}}px; line-height: {{nv.line}}; color: {{nr.fg}}; text-align: {{nr.align}}; display: flex; flex-direction: column; gap: {{nv.para}}px">
+      <sc-for list="{{novelParas}}" as="np" hint-placeholder-count="3"><p style="margin: 0">{{np.text}}</p></sc-for>
+    </div>
+  </div>
+  <div class="{{nr.gc}}" style="position: absolute; bottom: 30px; left: 16px; right: 16px; border-radius: 28px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 4px">
+      <button onClick="{{ smaller }}" aria-label="{{s.smaller}}" style="width: 44px; height: 44px; border: 0; background: transparent; color: {{nr.fg}}; font-size: 14px; font-weight: 600">A-</button>
+      <span style="min-width: 32px; text-align: center; font-size: 13px; color: {{nr.muted}}">{{nv.size}}</span>
+      <button onClick="{{ bigger }}" aria-label="{{s.bigger}}" style="width: 44px; height: 44px; border: 0; background: transparent; color: {{nr.fg}}; font-size: 18px; font-weight: 600">A+</button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="font-size: 12px; color: {{nr.muted}}">35%</span>
+      <button onClick="{{ goNovelFromReader }}" aria-label="{{s.novelReading}}" style="width: 44px; height: 44px; border: 0; background: transparent; color: {{nr.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"></path><circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg></button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ NOTIFICATIONS ============ -->
+<sc-if value="{{ v.updates }}" hint-placeholder-val="{{ false }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 56px 16px 4px; flex-shrink: 0">
+    <button onClick="{{ back }}" aria-label="{{s.back}}" class="{{gc}}" style="width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{c.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <h1 style="margin: 0; font-size: 24px; font-weight: 700">{{s.updates}}</h1>
+  </div>
+  <p style="margin: 0; padding: 8px 20px 14px; font-size: 13px; line-height: 1.7; color: {{c.muted}}">{{s.updatesHint}}</p>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 40px; display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{updates}}" as="u" hint-placeholder-count="4">
+      <button onClick="{{ u.open }}" style="display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 18px; border: 1px solid {{c.line}}; background: {{c.surface}}; color: {{c.fg}}; text-align: start">
+        <div style="width: 44px; height: 64px; border-radius: 8px; background: {{u.color}}; flex-shrink: 0"></div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span dir="{{u.tdir}}" style="font-size: 15px; font-weight: 600; text-align: left">{{u.title}}</span><span style="font-size: 13px">{{u.line}}</span><span style="font-size: 12px; color: {{c.muted}}">{{u.when}}</span></div>
+      </button>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ SOURCES (inside Settings) ============ -->
+<sc-if value="{{ v.sources }}" hint-placeholder-val="{{ false }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 56px 16px 4px; flex-shrink: 0">
+    <button onClick="{{ back }}" aria-label="{{s.back}}" class="{{gc}}" style="width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{c.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <h1 style="margin: 0; flex: 1; font-size: 24px; font-weight: 700">{{s.sources}}</h1>
+    <button onClick="{{ goAdd }}" style="height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: {{accent}}; color: {{c.onaccent}}; font-size: 14px; font-weight: 700">+ {{s.addSource}}</button>
+  </div>
+  <p style="margin: 0; padding: 8px 20px 14px; font-size: 13px; line-height: 1.7; color: {{c.muted}}">{{s.sourcesHint}}</p>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 40px; display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{sourceList}}" as="sr" hint-placeholder-count="3">
+      <div style="display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; border: 1px solid {{c.line}}; background: {{c.surface}}">
+        <div style="width: 44px; height: 44px; border-radius: 12px; background: {{sr.color}}; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #FFFFFF">{{sr.initial}}</div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">{{sr.name}}</span><span style="font-size: 12px; line-height: 1.5; color: {{c.muted}}">{{sr.meta}}</span></div>
+        <button role="switch" aria-checked="{{sr.on}}" aria-label="{{sr.name}}" onClick="{{ sr.flip }}" style="width: 52px; height: 44px; border: 0; background: transparent; padding: 0; flex-shrink: 0"><span style="position: relative; width: 48px; height: 28px; border-radius: 14px; background: {{sr.track}}; display: block; transition: background-color .28s ease"><span style="position: absolute; top: 3px; left: {{sr.knob}}; width: 22px; height: 22px; border-radius: 11px; background: {{c.bg}}; display: block; transition: left .32s cubic-bezier(.22,1.25,.36,1)"></span></span></button>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ ADD SOURCE ============ -->
+<sc-if value="{{ v.add }}" hint-placeholder-val="{{ false }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 56px 16px 8px; flex-shrink: 0">
+    <button onClick="{{ back }}" aria-label="{{s.back}}" class="{{gc}}" style="width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{c.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 700">{{s.addSource}}</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 12px 20px 24px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 14px; font-weight: 600">{{s.srcType}}</span>
+      <div class="{{gcs}}" onPointerDown="{{ segK.down }}" onPointerMove="{{ segK.move }}" onPointerUp="{{ segK.up }}" onPointerCancel="{{ segK.cancel }}" style="position: relative; display: flex; padding: 4px; border-radius: 26px; overflow: hidden; touch-action: pan-y; user-select: none">
+        <div class="{{pc}}" style="position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 22px; width: {{segK.pw}}; transform: {{segK.pt}}; transition: {{segK.ptr}}"></div>
+        <sc-for list="{{segK.items}}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="position: relative; flex: 1; height: 44px; border: 0; background: transparent; padding: 0; font-size: 13px; font-weight: 600; color: {{o.fg}}">{{o.label}}</button></sc-for>
+      </div>
+      <span style="font-size: 12px; line-height: 1.7; color: {{c.muted}}">{{kindHint}}</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px"><label for="src-url" style="font-size: 14px; font-weight: 600">{{s.srcUrl}}</label><input id="src-url" type="url" dir="ltr" placeholder="https://example.com" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 14px; border: 1px solid {{c.border}}; background: {{c.surface}}; color: {{c.fg}}; font-size: 15px; text-align: left"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px"><label for="src-name" style="font-size: 14px; font-weight: 600">{{s.srcName}}</label><input id="src-name" type="text" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 14px; border: 1px solid {{c.border}}; background: {{c.surface}}; color: {{c.fg}}; font-size: 15px"></div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 14px; font-weight: 600">{{s.contains}}</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{contents}}" as="ct" hint-placeholder-count="3"><button onClick="{{ ct.flip }}" aria-pressed="{{ ct.on }}" style="height: 44px; padding: 0 18px; border-radius: 22px; font-size: 14px; font-weight: 500; border: 1px solid {{ct.border}}; background: {{ct.bg}}; color: {{ct.fg}}">{{ct.label}}</button></sc-for></div>
+    </div>
+    <sc-if value="{{ tested }}" hint-placeholder-val="{{ false }}">
+      <div class="scr" style="display: flex; flex-direction: column; border-radius: 20px; border: 1px solid {{c.line}}; background: {{c.surface}}; overflow: hidden">
+        <span style="padding: 14px 16px 6px; font-size: 14px; font-weight: 600">Test result</span>
+        <sc-for list="{{testRows}}" as="tr" hint-placeholder-count="5">
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-top: 1px solid {{c.line}}">
+            <span style="width: 22px; height: 22px; border-radius: 11px; background: {{accent}}; color: {{c.onaccent}}; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">&#10003;</span>
+            <span style="font-size: 14px; flex: 1">{{tr.label}}</span><span style="font-size: 12px; color: {{c.muted}}; text-align: right">{{tr.value}}</span>
+          </div>
+        </sc-for>
+        <span style="padding: 12px 16px 14px; font-size: 12px; line-height: 1.6; color: {{c.muted}}">{{s.testNote}}</span>
+      </div>
+    </sc-if>
+  </div>
+  <div style="flex-shrink: 0; padding: 12px 20px 34px"><button onClick="{{ testGo }}" style="width: 100%; height: 52px; border: 0; border-radius: 26px; background: {{accent}}; color: {{c.onaccent}}; font-size: 16px; font-weight: 700">{{testLabel}}</button></div>
+</div>
+</sc-if>
+
+<!-- ============ SETTINGS ============ -->
+<sc-if value="{{ v.settings }}" hint-placeholder-val="{{ false }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="padding: 60px 20px 12px; flex-shrink: 0"><h1 style="margin: 0; font-size: 30px; font-weight: 700">{{s.settings}}</h1></div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 110px; display: flex; flex-direction: column; gap: 16px">
+
+    <!-- account -->
+    <div style="display: flex; flex-direction: column; border-radius: 22px; border: 1px solid {{c.line}}; background: {{c.surface}}; overflow: hidden">
+      <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ goAuth }}" style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 0; background: transparent; color: {{c.fg}}; text-align: start">
+          <div class="{{gc}}" style="width: 48px; height: 48px; border-radius: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: {{c.fg}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.500" r="3.500"></circle><path d="M5 20c.8-3.600 3.700-5.500 7-5.500s6.200 1.900 7 5.500"></path></svg></div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">{{s.signin}}</span><span style="font-size: 12px; line-height: 1.5; color: {{c.muted}}">{{s.signinShort}}</span></div>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+        </button>
+      </sc-if>
+      <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px">
+          <div style="width: 48px; height: 48px; border-radius: 24px; flex-shrink: 0; background: {{accent}}; color: {{c.onaccent}}; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden">{{user.initial}}<span style="position: absolute; inset: 0; background-image: {{user.photoCss}}; background-size: cover; background-position: center"></span></div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600; word-break: break-all">{{user.email}}</span><span style="font-size: 12px; color: {{c.muted}}">{{s.synced}}</span></div>
+        </div>
+        <button onClick="{{ signOut }}" style="display: flex; align-items: center; min-height: 52px; padding: 0 16px; border: 0; border-top: 1px solid {{c.line}}; background: transparent; color: {{c.fg}}; font-size: 15px; text-align: start">{{s.signout}}</button>
+      </sc-if>
+    </div>
+
+    <!-- appearance -->
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 18px; border-radius: 22px; border: 1px solid {{c.line}}; background: {{c.surface}}">
+      <span style="font-size: 15px; font-weight: 500">{{s.theme}}</span>
+      <div class="{{gcs}}" onPointerDown="{{ segT.down }}" onPointerMove="{{ segT.move }}" onPointerUp="{{ segT.up }}" onPointerCancel="{{ segT.cancel }}" style="position: relative; display: flex; width: 190px; padding: 4px; border-radius: 22px; overflow: hidden; touch-action: pan-y; user-select: none; box-sizing: border-box">
+        <div class="{{pc}}" style="position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 18px; width: {{segT.pw}}; transform: {{segT.pt}}; transition: {{segT.ptr}}"></div>
+        <sc-for list="{{segT.items}}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="position: relative; flex: 1; height: 40px; border: 0; background: transparent; padding: 0; font-size: 14px; font-weight: 600; color: {{o.fg}}">{{o.label}}</button></sc-for>
+      </div>
+    </div>
+
+    <!-- main list -->
+    <div style="display: flex; flex-direction: column; border-radius: 22px; border: 1px solid {{c.line}}; background: {{c.surface}}; overflow: hidden">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+        <div style="border-top: {{r.bt}}">
+          <sc-if value="{{ r.nav }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ r.go }}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 0; background: transparent; color: {{c.fg}}; text-align: start; font-size: 15px"><span style="flex: 1">{{r.label}}</span><span style="font-size: 13px; color: {{c.muted}}">{{r.value}}</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+          </sc-if>
+          <sc-if value="{{ r.info }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; font-size: 15px"><span style="flex: 1">{{r.label}}</span><span style="font-size: 13px; color: {{c.muted}}">{{r.value}}</span></div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+    <!-- footer: made by + app info (plain text, not buttons) -->
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 0 0">
+      <a href="https://instagram.com/wvm" target="_blank" aria-label="Instagram @wvm" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: {{c.fg}}; text-decoration: none; font-size: 14px">
+        <span style="color: {{c.muted}}">{{s.madeBy}}</span>
+        <span style="font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px">wvm</span>
+        <span style="position: relative; width: 28px; height: 28px; border-radius: 14px; overflow: hidden; background: {{c.surface2}}; border: 1px solid {{c.border}}; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0">W<span style="position: absolute; inset: 0; background-image: url(./avatar.jpg), url(https://unavatar.io/instagram/wvm); background-size: cover; background-position: center"></span></span>
+      </a>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; line-height: 1.5; color: {{c.muted}}">
+        <sc-for list="{{appInfo}}" as="ai" hint-placeholder-count="3"><span>{{ai.text}}</span></sc-for>
+      </div>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ NOVEL READING SETTINGS ============ -->
+<sc-if value="{{ v.novelset }}" hint-placeholder-val="{{ false }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 56px 16px 8px; flex-shrink: 0">
+    <button onClick="{{ back }}" aria-label="{{s.back}}" class="{{gc}}" style="width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{c.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <h1 style="margin: 0; font-size: 24px; font-weight: 700">{{s.novelReading}}</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 8px 20px 40px; display: flex; flex-direction: column; gap: 18px">
+    <div style="padding: 18px {{nr.pad}}px; border-radius: 22px; border: 1px solid {{c.line}}; background: {{nr.bg}}; color: {{nr.fg}}; display: flex; flex-direction: column; font-family: {{nr.family}}; font-size: {{nv.size}}px; line-height: {{nv.line}}; text-align: {{nr.align}}; gap: {{nv.para}}px; transition: background-color .3s ease, color .3s ease">
+      <p dir="ltr" style="margin: 0">{{s.sampleEn}}</p>
+      <p dir="rtl" lang="ar" style="margin: 0">{{s.sampleAr}}</p>
+    </div>
+    <sc-for list="{{nsGroups}}" as="g" hint-placeholder-count="2">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="padding: 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: {{c.muted}}">{{g.title}}</span>
+        <div style="display: flex; flex-direction: column; border-radius: 22px; border: 1px solid {{c.line}}; background: {{c.surface}}; overflow: hidden">
+          <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+            <div style="border-top: {{r.bt}}; padding: 14px 16px">
+              <sc-if value="{{ r.isSeg }}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-direction: column; gap: 10px">
+                  <span style="font-size: 14px; font-weight: 600">{{r.label}}</span>
+                  <div class="{{gcs}}" onPointerDown="{{ r.seg.down }}" onPointerMove="{{ r.seg.move }}" onPointerUp="{{ r.seg.up }}" onPointerCancel="{{ r.seg.cancel }}" style="position: relative; display: flex; padding: 4px; border-radius: 22px; overflow: hidden; touch-action: pan-y; user-select: none">
+                    <div class="{{pc}}" style="position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 18px; width: {{r.seg.pw}}; transform: {{r.seg.pt}}; transition: {{r.seg.ptr}}"></div>
+                    <sc-for list="{{r.seg.items}}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="position: relative; flex: 1; height: 40px; border: 0; background: transparent; padding: 0; font-size: 13px; font-weight: 600; color: {{o.fg}}">{{o.label}}</button></sc-for>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ r.isSlider }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 14px; font-weight: 600">{{r.label}}</span><span style="font-size: 13px; color: {{c.muted}}">{{r.valueLabel}}</span></div>
+                  <div style="position: relative; height: 28px">
+                    <div style="position: absolute; left: 0; right: 0; top: 11px; height: 6px; border-radius: 3px; background: {{c.border}}"></div>
+                    <div style="position: absolute; left: 0; top: 11px; height: 6px; border-radius: 3px; background: {{accent}}; width: calc(13px + (100% - 26px) * {{r.frac}})"></div>
+                    <input class="rng" type="range" min="{{r.min}}" max="{{r.max}}" step="{{r.step}}" value="{{r.val}}" aria-label="{{r.label}}" onInput="{{ r.set }}" onChange="{{ r.set }}" style="position: absolute; left: 0; top: 0">
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ SEARCH ============ -->
+<sc-if value="{{ v.search }}" hint-placeholder-val="{{ false }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 56px 16px 10px; flex-shrink: 0">
+    <button onClick="{{ back }}" aria-label="{{s.back}}" class="{{gc}}" style="width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{c.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)"><path d="M9 5l7 7-7 7"/></svg></button>
+    <input id="q" type="text" value="{{q}}" onChange="{{ onQ }}" autofocus placeholder="Search manga, manhwa, novels" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 18px; border-radius: 22px; border: 1px solid {{c.border}}; background: {{c.surface}}; color: {{c.fg}}; font-size: 16px; outline: none">
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 40px; display: flex; flex-direction: column; gap: 10px">
+    <sc-if value="{{ qIdle }}" hint-placeholder-val="{{ true }}"><div style="padding: 36px 0; text-align: center; font-size: 14px; line-height: 1.7; color: {{c.muted}}">Type a title. Small typos are fine.</div></sc-if>
+    <sc-if value="{{ qNone }}" hint-placeholder-val="{{ false }}"><div style="padding: 36px 0; text-align: center; font-size: 14px; line-height: 1.7; color: {{c.muted}}">Nothing found for this name in your active sources.</div></sc-if>
+    <sc-for list="{{results}}" as="r" hint-placeholder-count="4">
+      <button onClick="{{ r.open }}" style="display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 18px; border: 1px solid {{c.line}}; background: {{c.surface}}; color: {{c.fg}}; text-align: start">
+        <div style="width: 44px; height: 64px; border-radius: 8px; background: {{r.color}}; flex-shrink: 0"></div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span dir="{{r.tdir}}" style="font-size: 15px; font-weight: 600; text-align: start">{{r.title}}</span><span style="font-size: 12px; color: {{c.muted}}">{{r.meta}}</span></div>
+        <sc-if value="{{ r.close }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; padding: 3px 8px; border-radius: 8px; background: {{c.surface2}}; color: {{c.muted}}">Close match</span></sc-if>
+      </button>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ AUTH ============ -->
+<sc-if value="{{ v.auth }}" hint-placeholder-val="{{ false }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="padding: 56px 16px 8px; flex-shrink: 0"><button onClick="{{ back }}" aria-label="{{s.back}}" class="{{gc}}" style="width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{c.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-direction: column; gap: 8px"><h1 style="margin: 0; font-size: 28px; font-weight: 700">{{s.signin}}</h1><span style="font-size: 13px; line-height: 1.7; color: {{c.muted}}">{{s.signinHint}}</span></div>
+    <button onClick="{{ doSignIn }}" class="{{gc}}" style="height: 52px; border-radius: 26px; color: {{c.fg}}; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; opacity: {{authOp}}"><span style="width: 24px; height: 24px; border-radius: 12px; background: {{c.surface2}}; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center">G</span>{{authLabel}}</button>
+    <sc-if value="{{ authErr }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; line-height: 1.7; color: {{c.muted}}; padding: 12px 14px; border-radius: 14px; border: 1px solid {{c.line}}; background: {{c.surface}}">{{authErr}}</div></sc-if>
+    <button onClick="{{ back }}" style="height: 44px; border: 0; background: transparent; color: {{c.muted}}; font-size: 14px">{{s.guest}}</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ FLOATING GLASS TAB BAR (stays mounted, fades out smoothly) ============ -->
+<nav class="{{gcs}}" onPointerDown="{{ segN.down }}" onPointerMove="{{ segN.move }}" onPointerUp="{{ segN.up }}" onPointerCancel="{{ segN.cancel }}" style="position: absolute; bottom: max(22px, env(safe-area-inset-bottom, 0px)); left: 44px; right: 44px; height: 54px; border-radius: 27px; box-sizing: border-box; padding: 5px; overflow: hidden; display: flex; touch-action: pan-y; user-select: none; opacity: {{tabBar.o}}; transform: {{tabBar.t}}; pointer-events: {{tabBar.pe}}; transition: opacity .3s ease, transform .4s cubic-bezier(.2,.8,.2,1)">
+  <div class="{{pc}}" style="position: absolute; top: 5px; bottom: 5px; left: 5px; border-radius: 22px; width: {{segN.pw}}; transform: {{segN.pt}}; transition: {{segN.ptr}}"></div>
+  <sc-for list="{{segN.items}}" as="tab" hint-placeholder-count="3">
+    <button onClick="{{ tab.pick }}" aria-label="{{tab.label}}" style="position: relative; flex: 1; border: 0; background: transparent; color: {{tab.fg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 10px; font-weight: 600; padding: 0">
+      <span aria-hidden="true" style="display: block; width: 30px; height: 24px; background: currentColor; -webkit-mask-image: url({{tab.img}}); mask-image: url({{tab.img}}); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; transform: scale({{tab.is}}); transition: transform .4s cubic-bezier(.22,1.25,.36,1)"></span>{{tab.label}}
+    </button>
+  </sc-for>
+</nav>
+
+<!-- ============ DOWNLOADS ============ -->
+<sc-if value="{{ v.downloads }}" hint-placeholder-val="{{ false }}">
+<div class="scr" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 56px 16px 4px; flex-shrink: 0">
+    <button onClick="{{ back }}" aria-label="{{s.back}}" class="{{gc}}" style="width: 44px; height: 44px; border-radius: 22px; padding: 0; color: {{c.fg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <h1 style="margin: 0; font-size: 24px; font-weight: 700">Downloads</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 12px 20px 40px; display: flex; flex-direction: column; gap: 10px">
+    <sc-if value="{{ dlEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 40px 0; text-align: center; font-size: 14px; line-height: 1.7; color: {{c.muted}}">Nothing downloaded yet. Press and hold a title, then choose Download. Swipe a row to remove it.</div></sc-if>
+    <sc-for list="{{dlList}}" as="d" hint-placeholder-count="3">
+      <div class="sw" style="display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 20px; flex-shrink: 0">
+        <button onClick="{{ d.open }}" style="flex: 0 0 100%; scroll-snap-align: start; box-sizing: border-box; display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid {{c.line}}; border-radius: 20px; background: {{c.surface}}; color: {{c.fg}}; text-align: left">
+          <div style="width: 46px; height: 66px; border-radius: 8px; background: {{d.color}}; flex-shrink: 0"></div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px">
+            <span dir="{{d.tdir}}" style="text-align: left; font-size: 15px; font-weight: 600">{{d.title}}</span>
+            <div style="height: 6px; border-radius: 3px; background: {{c.line}}; overflow: hidden"><div style="width: {{d.pct}}; height: 100%; border-radius: 3px; background: {{accent}}; transition: width .35s ease"></div></div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+              <span style="font-size: 12px; color: {{c.muted}}; white-space: nowrap">{{d.sub}}</span>
+              <span class="{{gc}}" style="font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 12px; white-space: nowrap; flex-shrink: 0">{{d.status}}</span>
+            </div>
+          </div>
+        </button>
+        <button onClick="{{ d.remove }}" style="flex: 0 0 92px; scroll-snap-align: end; margin-left: 8px; border: 0; border-radius: 20px; background: {{c.fg}}; color: {{c.bg}}; font-size: 14px; font-weight: 700">Remove</button>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<!-- ============ DOWNLOAD-COMPLETE TOAST ============ -->
+<div class="{{gc}}" style="position: absolute; top: 50px; left: 16px; right: 16px; border-radius: 28px; padding: 10px 12px 10px 14px; display: flex; align-items: center; gap: 12px; opacity: {{toast.o}}; transform: {{toast.t}}; pointer-events: {{toast.pe}}; touch-action: none; user-select: none; transition: {{toast.tr}}; z-index: 5; background: {{toast.bg}}" onPointerDown="{{ toast.down }}" onPointerMove="{{ toast.move }}" onPointerUp="{{ toast.up }}" onPointerCancel="{{ toast.up }}">
+  <span style="width: 30px; height: 30px; border-radius: 15px; background: {{accent}}; color: {{c.onaccent}}; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"></path></svg></span>
+  <span style="font-size: 14px; font-weight: 600; white-space: nowrap">Download complete</span>
+  <span dir="{{toast.tdir}}" class="{{gc}}" style="margin-left: auto; min-width: 0; max-width: 150px; font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left">{{toast.title}}</span>
+</div>
+
+<!-- ============ LONG-PRESS SHEET (info + download), always mounted so it animates ============ -->
+<div onClick="{{ closeSheet }}" style="position: absolute; inset: 0; background: rgba(0,0,0,0.5); opacity: {{sh.o}}; pointer-events: {{sh.pe}}; transition: opacity .28s ease"></div>
+<div class="{{gc}}" style="position: absolute; left: 12px; right: 12px; bottom: 14px; border-radius: 28px; padding: 16px; display: flex; flex-direction: column; gap: 14px; background: {{sh.bg}}; opacity: {{sh.o}}; transform: {{sh.t}}; pointer-events: {{sh.pe}}; transition: opacity .28s ease, transform .4s cubic-bezier(.2,.8,.2,1)">
+  <div style="display: flex; gap: 14px; align-items: center">
+    <div style="width: 56px; height: 82px; border-radius: 10px; background: {{sh.color}}; flex-shrink: 0"></div>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+      <span dir="{{sh.tdir}}" style="text-align: left; font-size: 18px; font-weight: 700; line-height: 1.3">{{sh.title}}</span>
+      <span style="font-size: 13px; color: {{c.muted}}">{{sh.meta}}</span>
+      <span style="font-size: 12px; color: {{c.muted}}">{{sh.line2}}</span>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; border: 1px solid {{c.line}}">
+    <sc-for list="{{sh.acts}}" as="ac" hint-placeholder-count="4">
+      <button onClick="{{ ac.run }}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 16px; border: 0; border-top: {{ac.bt}}; background: transparent; color: {{c.fg}}; font-size: 15px; font-weight: 500; text-align: left"><span>{{ac.label}}</span><span style="font-size: 12px; color: {{c.muted}}">{{ac.sub}}</span></button>
+    </sc-for>
+  </div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","default":"dark","options":["dark","light"]}}'>
+class Component extends DCLogic {
+  _norm(t) { return String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670\u0640]/g, '').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim(); }
+  _ed(a, b) {
+    const n = a.length, m = b.length; if (!n) return m; if (!m) return n;
+    let p2 = null, p1 = Array.from({ length: m + 1 }, (_, j) => j);
+    for (let i = 1; i <= n; i++) {
+      const cur = [i];
+      for (let j = 1; j <= m; j++) {
+        let v = Math.min(p1[j] + 1, cur[j - 1] + 1, p1[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+        cur[j] = v;
+      }
+      p2 = p1; p1 = cur;
+    }
+    return p1[m];
+  }
+  _search(q, list) {
+    const nq = this._norm(q); if (!nq) return [];
+    const qt = nq.split(' '); const out = [];
+    list.forEach((w) => {
+      const nt = this._norm(w.title); const tt = nt.split(' ');
+      let score, close = false;
+      const at = nt.indexOf(nq);
+      if (at >= 0) score = at === 0 ? 0 : 0.5;
+      else {
+        let total = 0, ok = true;
+        qt.forEach((t) => {
+          const allow = t.length <= 3 ? 0 : (t.length <= 6 ? 1 : 2);
+          let best = 99;
+          tt.forEach((x) => {
+            const d = Math.min(this._ed(t, x), x.length > t.length ? this._ed(t, x.slice(0, t.length)) + 0.25 : 99);
+            if (d < best) best = d;
+          });
+          if (best > allow) ok = false; else total += best;
+        });
+        if (!ok) { const a = nq.replace(/ /g, ''), b = nt.replace(/ /g, ''); const d = this._ed(a, b); if (d <= (a.length <= 4 ? 0 : (a.length <= 8 ? 1 : 2))) { ok = true; total = d; } }
+        if (!ok) return;
+        score = 1 + total; close = true;
+      }
+      out.push({ w, score, close });
+    });
+    return out.sort((x, y) => x.score - y.score);
+  }
+  _boot() {
+    this._K = ['saved', 'srcOn', 'mode', 'libView', 'rmode', 'nvFont', 'nvSize', 'nvLine', 'nvPara', 'nvMargin', 'nvAlign', 'nvTheme', 'dlc', 'prog'];
+    try { const o = JSON.parse(localStorage.getItem('roxy.state') || 'null'); if (o && o.data) { this._ts = o.ts || 0; this._last = JSON.stringify(o.data); this.setState(o.data); } } catch (_) {}
+    if (window.RoxyAuth) window.RoxyAuth.onChange((u) => { this.setState({ user: u || null, signedIn: !!u }); if (u) this._pull(); });
+  }
+  _snap() { const st = this.state || {}; const d = {}; (this._K || []).forEach((k) => { if (st[k] !== undefined) d[k] = st[k]; }); return d; }
+  componentDidUpdate() {
+    if (!this._K) return;
+    const j = JSON.stringify(this._snap());
+    if (j === this._last) return;
+    this._last = j; this._ts = Date.now();
+    clearTimeout(this._sv);
+    this._sv = setTimeout(() => {
+      const rec = { ts: this._ts, data: JSON.parse(j) };
+      try { localStorage.setItem('roxy.state', JSON.stringify(rec)); } catch (_) {}
+      if ((this.state || {}).signedIn && window.RoxyAuth) window.RoxyAuth.save(rec).catch(() => {});
+    }, 800);
+  }
+  _pull() {
+    window.RoxyAuth.load().then((r) => {
+      const mine = this._ts || 0;
+      if (r && r.ts > mine) { this._ts = r.ts; this._last = JSON.stringify(r.data); this.setState(r.data || {}); try { localStorage.setItem('roxy.state', JSON.stringify(r)); } catch (_) {} }
+      else if (!r || r.ts < mine) window.RoxyAuth.save({ ts: mine || Date.now(), data: this._snap() }).catch(() => {});
+    }).catch(() => {});
+  }
+  componentDidMount() {
+    this._boot();
+    this._iv = setInterval(() => {
+      const st = this.state || {}; const jobs = st.jobs || {};
+      const ids = Object.keys(jobs);
+      if (!ids.length) return;
+      const nj = { ...jobs }; const dlc = { ...(st.dlc || {}) }; let done = null;
+      ids.forEach((id) => {
+        const j = { ...nj[id] };
+        j.done = Math.min(j.total, j.done + Math.max(1, Math.ceil(j.total / 16)));
+        if (j.done >= j.total) { j.nums.forEach((n) => { dlc[id + ':' + n] = true; }); delete nj[id]; done = id; } else nj[id] = j;
+      });
+      const upd = { jobs: nj, dlc };
+      if (done != null) { upd.toast = Number(done); clearTimeout(this._tt); this._tt = setTimeout(() => this.setState({ toast: null }), 4000); }
+      this.setState(upd);
+    }, 350);
+  }
+  componentWillUnmount() { clearInterval(this._iv); clearTimeout(this._tt); }
+  renderVals() {
+    const st = this.state || {};
+    const mode = st.mode || this.props.mode || 'dark';
+    const light = mode === 'light';
+    const accent = light ? '#16161A' : '#FFFFFF';
+    const dark = { bg: '#000000', surface: '#0E0E10', surface2: '#1A1A1E', line: '#232326', border: '#3A3A40', fg: '#F5F5F7', body: '#D2D2D7', muted: '#9A9AA2', onaccent: '#000000' };
+    const lite = { bg: '#F4F4F6', surface: '#FFFFFF', surface2: '#E9E9EC', line: '#E2E2E6', border: '#CACAD0', fg: '#141416', body: '#34343A', muted: '#66666E', onaccent: '#FFFFFF' };
+    const c = { ...(light ? lite : dark), accentText: accent };
+    const gc = light ? 'gl' : 'gd';
+    const gcs = gc + ' sg';
+    const pc = light ? 'pl' : 'pd';
+    const screen = st.screen || 'home';
+    const signedIn = !!st.signedIn;
+    const go = (sc) => () => this.setState({ screen: sc });
+
+    /* ---------- draggable segmented control (glass pill follows the finger) ---------- */
+    const mkSeg = (id, opts, cur, set, o = {}) => {
+      const pad = o.pad == null ? 4 : o.pad;
+      const n = opts.length;
+      const idx = Math.max(0, opts.findIndex((x) => x.id === cur));
+      const d = st.drag && st.drag.id === id ? st.drag : null;
+      const pos = d ? d.pos : idx;
+      const act = Math.round(pos);
+      const at = (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const f = (e.clientX - r.left - pad) / Math.max(1, r.width - pad * 2);
+        return Math.max(0, Math.min(n - 1, f * n - 0.5));
+      };
+      return {
+        pw: 'calc((100% - ' + pad * 2 + 'px) / ' + n + ')',
+        pt: 'translateX(' + pos * 100 + '%) scale(' + 1 + ')',
+        ptr: d ? 'none' : 'transform .42s cubic-bezier(.22,1.1,.36,1)',
+        items: opts.map((x, i) => ({ ...x, fg: i === act ? (o.fg || c.fg) : (o.muted || c.muted), pick: () => set(x.id) })),
+        down: (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} this._dg = id; this.setState({ drag: { id, pos: at(e) } }); },
+        move: (e) => { if (this._dg === id) this.setState({ drag: { id, pos: at(e) } }); },
+        up: (e) => { if (this._dg !== id) return; this._dg = null; const p = Math.round(at(e)); this.setState({ drag: null }); set(opts[p].id); },
+        cancel: () => { this._dg = null; this.setState({ drag: null }); }
+      };
+    };
+
+    /* ---------- data ---------- */
+    const srcDefs = [
+      { id: 'a', name: 'MangaDex', initial: 'M', color: '#34343A', meta: 'Manga & manhwa · English · official API' },
+      { id: 'b', name: 'Arabic web source', initial: 'W', color: '#4C4C54', meta: 'Manga, manhwa & novels · Arabic · reads site pages' },
+      { id: 'c', name: 'Novel feed', initial: 'N', color: '#2B2B30', meta: 'Novels · English · RSS feed' }
+    ];
+    const srcOn = st.srcOn || {};
+    const srcIsOn = (id) => (id in srcOn ? !!srcOn[id] : true);
+    const srcName = { a: 'MangaDex', b: 'Arabic web source', c: 'Novel feed' };
+
+    /* title language follows the source; synopsis is always Arabic (translated when the source is English) */
+    const base = [
+      { t: 'Dawn Blade', kind: 'manhwa', lang: 'en', src: 'a', color: '#42424A', unread: 12, ch: 130, pct: 85, d: 'محارب شاب يرث سيفًا قديمًا لا يضيء إلا عند الفجر، ويكتشف أن كل شروق يقرّبه من سرّ عائلته المنسية.' },
+      { t: 'Mountain Shadow', kind: 'manga', lang: 'en', src: 'a', color: '#34343A', unread: 3, ch: 48, pct: 40, d: 'في قرية جبلية معزولة تختفي الظلال كل شتاء، وفتاة واحدة فقط تتذكر السبب.' },
+      { t: 'Night Tower', kind: 'manhwa', lang: 'en', src: 'a', color: '#38383F', unread: 5, ch: 74, pct: 60, d: 'برج يظهر مع حلول الليل ولا يراه إلا من فقد شيئًا ثمينًا. وكل طابق يطلب ثمنًا جديدًا للصعود.' },
+      { t: 'Queen of Ash', kind: 'manhwa', lang: 'en', src: 'a', color: '#3E3E45', unread: 1, ch: 88, pct: 70, d: 'بعد سقوط مملكتها تعود الملكة من الرماد لتستعيد عرشها، لكن حلفاءها القدامى ليسوا كما عرفتهم.' },
+      { t: 'Wind Keeper', kind: 'manga', lang: 'en', src: 'a', color: '#303036', unread: 0, ch: 61, pct: 90, d: 'حارس يحمل الرياح في قارورة، ومهمته إيصال الرسائل بين مدن لم تعد تثق ببعضها.' },
+      { t: 'مدينة الزجاج', kind: 'manga', lang: 'ar', src: 'b', color: '#4C4C54', unread: 0, ch: 9, pct: 100, d: 'مدينة بُنيت كلها من الزجاج، وكل ما يحدث فيها يراه الجميع إلا جريمة واحدة لا يراها أحد.' },
+      { t: 'صدى القمر', kind: 'manga', lang: 'ar', src: 'b', color: '#2F2F35', unread: 2, ch: 3, pct: 20, d: 'تسمع فتاة صوتًا يردد أحلامها من القمر، وتبدأ رحلة لتعرف من الذي يتحدث إليها.' },
+      { t: 'مملكة الغروب', kind: 'manhwa', lang: 'ar', src: 'b', color: '#44444B', unread: 0, ch: 17, pct: 0, d: 'أمير منفي يقود جيشًا صغيرًا ليستعيد مملكة لا تشرق عليها الشمس إلا لحظة واحدة في اليوم.' },
+      { t: 'الراوي الأخير', kind: 'novel', lang: 'ar', src: 'b', color: '#2B2B30', unread: 0, ch: 22, pct: 35, d: 'آخر رجل يحفظ الحكايات القديمة عن ظهر قلب، يسافر بين الموانئ ليرويها قبل أن تُنسى.' },
+      { t: 'دفتر الغرباء', kind: 'novel', lang: 'ar', src: 'b', color: '#505058', unread: 0, ch: 40, pct: 50, d: 'دفتر قديم يمرّ بين الغرباء، يكتب كل منهم فيه سطرًا واحدًا، فتتشكل قصة لم يخطط لها أحد.' },
+      { t: 'Letters from the Sea', kind: 'novel', lang: 'en', src: 'c', color: '#46464E', unread: 2, ch: 15, pct: 20, d: 'رسائل تصل إلى ميناء صغير داخل زجاجات، وكل رسالة تحمل لغزًا من شخص لم يغادر الشاطئ قط.' },
+      { t: 'Dream Library', kind: 'novel', lang: 'en', src: 'c', color: '#3A3A41', unread: 0, ch: 6, pct: 0, d: 'مكتبة لا تُفتح إلا في الأحلام، وكل كتاب فيها يحكي حياة شخص لم يولد بعد.' }
+    ];
+    const kindLabel = { manga: 'Manga', manhwa: 'Manhwa', novel: 'Novel' };
+    const works = base.map((w, i) => ({ ...w, id: i, title: w.t, desc: w.d, tdir: w.lang === 'ar' ? 'rtl' : 'ltr', translated: w.lang === 'en',
+      page: 3 + ((i * 7) % 25), srcLabel: srcName[w.src], kindLabel: kindLabel[w.kind], line: 'Ch. ' + w.ch, hasUnread: w.unread > 0, pctW: w.pct + '%' }));
+
+    const curId = st.cur || 0;
+    const prog = st.prog || {};
+    const where = (x) => (prog[x.id] ? { ch: prog[x.id].ch, page: prog[x.id].page + 1 } : { ch: x.ch, page: x.page });
+    const w0 = works[curId];
+    const libMap = st.saved || {};
+    const libDef = { 0: 1, 1: 1, 2: 1, 5: 1, 8: 1, 10: 1 };
+    const inLib = (id) => (id in libMap ? !!libMap[id] : !!libDef[id]);
+    const saved = inLib(curId);
+    const isNovel = w0.kind === 'novel';
+    const chNow = Math.max(1, Math.min(w0.ch + w0.unread, w0.ch + (st.chOff || 0)));
+    const w = { ...w0, chLabel: 'Chapter ' + chNow, contLabel: 'Continue from Ch. ' + where(w0).ch,
+      saved, savedLabel: saved ? 'In library' : 'Add to library', savedColor: saved ? c.accentText : c.fg };
+    const open = (id) => () => this.setState({ cur: id, screen: 'detail', from: screen, chOff: 0 });
+    const startRead = () => { const pg = prog[curId]; this.setState({ screen: isNovel ? 'novel' : 'reader', rfrom: 'detail', page: pg ? pg.page : 0, chOff: pg ? pg.ch - w0.ch : 0, hidden: false, prog: { ...prog, [curId]: pg || { ch: w0.ch, page: 0 } } }); };
+
+    const s = {
+      brand: 'Roxy', search: 'Search', back: 'Back',
+      home: 'Home', library: 'My library', updates: 'Notifications', sources: 'Sources', settings: 'Settings',
+      works: 'titles', author: 'Author: Author name', ongoing: 'Ongoing',
+      synopsis: 'Synopsis', autoTranslated: 'Translated to Arabic automatically', chapters: 'Chapters',
+      prev: 'Previous chapter', next: 'Next chapter', smaller: 'Smaller text', bigger: 'Larger text',
+      fromSources: 'From your sources', remove: 'Remove', madeBy: 'Made by',
+      libEmpty: 'Your library is empty. Add titles from Home.',
+      updatesHint: 'New chapters released for the works in your library. Tap one to continue from where you left off.',
+      sourcesHint: 'A source is a site the app pulls works and chapters from. Turn any source on or off.',
+      addSource: 'Add source', srcType: 'Source type', srcUrl: 'Source URL', srcName: 'Source name',
+      contains: 'Contains', testAdd: 'Test and add', testNote: 'Nothing is added until every field is read and checked. If a poster, title, description or chapter count cannot be read or does not match the site, it is flagged here and the source is not added.',
+      signin: 'Sign in', signout: 'Sign out', signinShort: 'Sync your library across devices',
+      signinHint: 'Your library, sources and the last spot you reached in every title are saved and synced across your devices.',
+      synced: 'Synced across your devices', theme: 'Appearance', novelReading: 'Novel reading',
+      email: 'Email', password: 'Password', or: 'or', google: 'Continue with Google', guest: 'Skip, use without an account',
+      sampleEn: 'He reached the harbor before sunrise, the fog wrapping the moored ships.',
+      sampleAr: 'وصل إلى الميناء قبل أن تشرق الشمس، وكان الضباب يلفّ السفن الراسية.'
+    };
+
+    /* ---------- state ---------- */
+    const filter = st.filter || 'all';
+    const authTab = st.authTab || 'in';
+    const kindId = st.kind || 'web';
+    const picked = st.contents || { manga: true, manhwa: false, novel: false };
+    const libView = st.libView || 'poster';
+    const rmode = st.rmode || 'scroll';
+    const page = Math.max(0, Math.min(7, st.page || 0));
+    const NP = 8;
+    const showBars = !st.hidden;
+    const nv = { font: st.nvFont || 'serif', size: st.nvSize || 20, line: st.nvLine || 2.0, para: st.nvPara == null ? 14 : st.nvPara,
+      margin: st.nvMargin || 'normal', align: st.nvAlign || 'start', theme: st.nvTheme || 'app' };
+
+    const visible = works.filter((x) => srcIsOn(x.src) && (filter === 'all' || x.kind === filter));
+    const libList = works.filter((x) => inLib(x.id));
+    const lastRead = (x) => 'Reached: Ch. ' + where(x).ch + ' · page ' + where(x).page;
+    const lpFor = (x) => ({
+      lpDown: () => { clearTimeout(this._lt); this._lp = false; this._lt = setTimeout(() => { this._lp = true; this.setState({ sheet: x.id }); }, 450); },
+      lpEnd: () => clearTimeout(this._lt),
+      ctx: (e) => { try { e.preventDefault(); } catch (_) {} }
+    });
+    const tap = (fn) => () => { if (this._lp) { this._lp = false; return; } fn(); };
+    const dlc = st.dlc || {};
+    const jobs = st.jobs || {};
+    const dlOf = (id) => Object.keys(dlc).filter((k) => k.indexOf(id + ':') === 0);
+    const setDl = (id, nums, on) => { const m = { ...dlc }; nums.forEach((n) => { if (on) m[id + ':' + n] = true; else delete m[id + ':' + n]; }); this.setState({ dlc: m }); };
+    const rng = (a1, b1) => { const r = []; for (let i = a1; i <= b1; i++) r.push(i); return r; };
+    const startJob = (id, nums) => { const need = nums.filter((n) => !dlc[id + ':' + n]); if (!need.length || jobs[id]) return; this.setState({ jobs: { ...jobs, [id]: { total: need.length, done: 0, nums: need } } }); };
+    const removeDl = (id) => { const nj = { ...jobs }; delete nj[id]; const m = { ...dlc }; dlOf(id).forEach((k) => { delete m[k]; }); this.setState({ jobs: nj, dlc: m }); };
+    const dlIds = works.filter((x) => dlOf(x.id).length > 0 || jobs[x.id]).map((x) => x.id);
+    const jobPct = (id) => (jobs[id] ? Math.round(jobs[id].done / jobs[id].total * 100) : 0);
+    const latestOf = (x) => x.ch + x.unread;
+    const w1 = works[curId];
+    const nowBusy = !!jobs[curId], nowDone = dlOf(curId).length >= latestOf(w1);
+    w.dlIdle = !nowBusy && !nowDone; w.dlBusy = nowBusy; w.dlDone = !nowBusy && nowDone; w.dlPct = jobPct(curId) + '%';
+    w.dlColor = nowDone && !nowBusy ? c.accentText : c.fg; w.dlGo = () => startJob(curId, rng(1, latestOf(w1)));
+    const sx = st.sheet != null ? works[st.sheet] : works[0];
+    const sOpen = st.sheet != null;
+    const sLatest = sx.ch + sx.unread, sDn = dlOf(sx.id).length, sBusy = !!jobs[sx.id];
+    const sActs = [];
+    if (sBusy) sActs.push({ label: 'Downloading…', sub: jobPct(sx.id) + '%', run: () => {} });
+    else {
+      if (sx.unread > 0 && sDn < sLatest) sActs.push({ label: 'Download unread', sub: sx.unread + ' chapters', run: () => startJob(sx.id, rng(sx.ch + 1, sLatest)) });
+      if (sDn < sLatest) sActs.push({ label: 'Download all', sub: sLatest + ' chapters', run: () => startJob(sx.id, rng(1, sLatest)) });
+    }
+    if (sDn > 0 || sBusy) sActs.push({ label: 'Remove downloads', sub: sDn + ' saved', run: () => removeDl(sx.id) });
+    sActs.push({ label: inLib(sx.id) ? 'Remove from library' : 'Add to library', sub: '', run: () => this.setState({ saved: { ...libMap, [sx.id]: !inLib(sx.id) } }) });
+    sActs.push({ label: 'Open details', sub: '', run: () => this.setState({ sheet: null, cur: sx.id, screen: 'detail', from: screen, chOff: 0 }) });
+    const sh = { o: sOpen ? 1 : 0, pe: sOpen ? 'auto' : 'none', t: sOpen ? 'none' : 'translateY(40px)', bg: light ? 'rgba(255,255,255,0.88)' : 'rgba(18,18,22,0.84)',
+      title: sx.title, tdir: sx.tdir, color: sx.color, meta: sx.kindLabel + ' · ' + sx.srcLabel,
+      line2: sLatest + ' chapters · ' + (sx.lang === 'ar' ? 'Arabic' : 'English') + (sBusy ? ' · downloading ' + jobPct(sx.id) + '%' : sDn ? ' · ' + sDn + ' downloaded' : ''),
+      acts: sActs.map((a2, i) => ({ ...a2, bt: i === 0 ? 'none' : '1px solid ' + c.line })) };
+    const dlList = dlIds.map((id) => { const x = works[id]; const j = jobs[id]; const n = dlOf(id).length; const full = n >= latestOf(x);
+      return { title: x.title, tdir: x.tdir, color: x.color, pct: j ? jobPct(id) + '%' : (full ? '100%' : Math.round(n / latestOf(x) * 100) + '%'),
+        sub: j ? j.done + ' / ' + j.total + ' chapters' : n + ' of ' + latestOf(x) + ' chapters', open: () => this.setState({ cur: id, screen: 'detail', from: 'downloads', chOff: 0 }), status: j ? 'Downloading ' + jobPct(id) + '%' : (full ? 'Completed' : 'Saved'), remove: () => removeDl(id) }; });
+    const tw = st.toast != null ? works[st.toast] : works[0];
+    const toast = { o: st.toast != null ? 1 : 0, t: st.toast != null ? 'translateY(' + (st.tdy || 0) + 'px)' : 'translateY(-90px)', pe: st.toast != null ? 'auto' : 'none',
+      tr: this._ty != null ? 'none' : 'opacity .3s ease, transform .45s cubic-bezier(.2,.9,.3,1.1)',
+      down: (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} this._ty = e.clientY; },
+      move: (e) => { if (this._ty == null) return; this.setState({ tdy: Math.min(0, e.clientY - this._ty) }); },
+      up: (e) => { if (this._ty == null) return; const dy = e.clientY - this._ty; this._ty = null; this.setState(dy < -24 ? { toast: null, tdy: 0 } : { tdy: 0 }); }, bg: light ? 'rgba(255,255,255,0.8)' : 'rgba(18,18,22,0.8)', title: tw.title, tdir: tw.tdir };
+    const tested = !!st.tested;
+    const testRows = [{ label: 'Poster', value: 'Found' }, { label: 'Title', value: 'Mountain Shadow' }, { label: 'Description', value: 'Found · 142 characters' }, { label: 'Chapters', value: '48 found · latest #48' }, { label: 'Language', value: 'English' }];
+    const resume = (x) => () => { const pg = prog[x.id]; this.setState({ cur: x.id, screen: x.kind === 'novel' ? 'novel' : 'reader', rfrom: 'library', page: pg ? pg.page : 0, chOff: pg ? pg.ch - x.ch : 0, hidden: false, prog: { ...prog, [x.id]: pg || { ch: x.ch, page: 0 } } }); };
+
+    /* ---------- segmented controls ---------- */
+    const mainTabs = ['home', 'library', 'settings'];
+    const IC = { hat: 'data:image/png;base64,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', panty: 'data:image/png;base64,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', staff: 'data:image/png;base64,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' };
+    const tabDefs = [{ id: 'home', label: 'Home', img: IC.hat }, { id: 'library', label: 'Library', img: IC.panty }, { id: 'settings', label: 'Settings', img: IC.staff }];
+    const segN = mkSeg('nav', tabDefs, mainTabs.indexOf(screen) >= 0 ? screen : (this._lastTab || 'home'), (id) => this.setState({ screen: id }), { pad: 5 });
+    segN.items = segN.items.map((t) => ({ ...t, is: t.fg === c.fg ? 1.1 : 1 }));
+    if (mainTabs.indexOf(screen) >= 0) this._lastTab = screen;
+    const segF = mkSeg('filter', [{ id: 'all', label: 'All' }, { id: 'manga', label: 'Manga' }, { id: 'manhwa', label: 'Manhwa' }, { id: 'novel', label: 'Novels' }], filter, (id) => this.setState({ filter: id }));
+    const segV = mkSeg('libview', [{ id: 'poster', label: 'Posters', grid: true }, { id: 'rows', label: 'Rows', list: true }], libView, (id) => this.setState({ libView: id }));
+    const segT = mkSeg('theme', [{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }], mode, (id) => this.setState({ mode: id }));
+    const segA = mkSeg('auth', [{ id: 'in', label: 'Sign in' }, { id: 'up', label: 'New account' }], authTab, (id) => this.setState({ authTab: id }));
+    const kindDefs = [
+      { id: 'web', label: 'Website', hint: 'Give it a site URL and rules for reading the list and chapters.' },
+      { id: 'api', label: 'API', hint: 'For sources with an official API, like MangaDex. The most stable option.' },
+      { id: 'rss', label: 'RSS', hint: 'Good for novels and blogs that publish chapters via an RSS feed.' }
+    ];
+    const segK = mkSeg('kind', kindDefs, kindId, (id) => this.setState({ kind: id }));
+    const segR = mkSeg('rmode', [{ id: 'scroll', label: 'Scroll' }, { id: 'rtl', label: 'Right to left' }, { id: 'ltr', label: 'Left to right' }], rmode, (id) => this.setState({ rmode: id, page: 0 }), { fg: '#F5F5F7', muted: '#9A9AA2' });
+
+    /* ---------- manga reader: paged mode (drag / swipe / edge-tap) ---------- */
+    const W = Math.round(window.innerWidth || 390);
+    const rtl = rmode === 'rtl';
+    const sgn = rtl ? 1 : -1;
+    const dragging = this._rdOn && st.rdx != null && st.rdx !== 0;
+    const rdx = st.rdx || 0;
+    const stripBase = rtl ? (W - NP * W + page * W) : -page * W;
+    const goPage = (p) => { const np = Math.max(0, Math.min(NP - 1, p)); this.setState({ page: np, rdx: 0, prog: { ...prog, [curId]: { ch: chNow, page: np } } }); };
+    const rd = {
+      W, scroll: rmode === 'scroll', paged: rmode !== 'scroll',
+      rowDir: rtl ? 'row-reverse' : 'row', stripW: NP * W, stripX: stripBase + rdx,
+      stripTr: dragging ? 'none' : 'transform .4s cubic-bezier(.22,.9,.3,1)',
+      counter: rmode === 'scroll' ? NP + ' pages · scroll to read' : 'Page ' + (page + 1) + ' / ' + NP,
+      prog: rmode === 'scroll' ? '0%' : ((page + 1) / NP * 100) + '%',
+      down: (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} this._rd = { x: e.clientX, moved: false }; this._rdOn = false; },
+      move: (e) => {
+        const r = this._rd; if (!r) return;
+        let dx = e.clientX - r.x;
+        if (Math.abs(dx) > 8) { r.moved = true; this._rdOn = true; }
+        if (!r.moved) return;
+        const tgt = page + sgn * Math.sign(dx);
+        if (tgt < 0 || tgt > NP - 1) dx *= 0.25;
+        this.setState({ rdx: dx });
+      },
+      up: (e) => {
+        const r = this._rd; this._rd = null; this._rdOn = false; if (!r) return;
+        const dx = e.clientX - r.x;
+        if (r.moved) {
+          if (Math.abs(dx) > 50) goPage(page + sgn * Math.sign(dx)); else this.setState({ rdx: 0 });
+          return;
+        }
+        const b = e.currentTarget.getBoundingClientRect();
+        const f = (e.clientX - b.left) / b.width;
+        if (f < 0.28) goPage(page + sgn);
+        else if (f > 0.72) goPage(page - sgn);
+        else this.setState({ hidden: showBars });
+      },
+      cancel: () => { this._rd = null; this._rdOn = false; this.setState({ rdx: 0 }); }
+    };
+    const bars = { o: showBars ? 1 : 0, tTop: showBars ? 'none' : 'translateY(-18px)', tBot: showBars ? 'none' : 'translateY(18px)', pe: showBars ? 'auto' : 'none' };
+
+    /* ---------- novel reader settings ---------- */
+    const fonts = { serif: "'Noto Serif', 'Noto Naskh Arabic', Georgia, serif", sans: "'Inter', 'IBM Plex Sans Arabic', system-ui, sans-serif", classic: "'Lora', 'Amiri', Georgia, serif" };
+    const themes = { app: { bg: c.bg, fg: c.body, muted: c.muted, gc }, paper: { bg: '#FAF7F0', fg: '#2B2A27', muted: '#7A7468', gc: 'gl' }, sepia: { bg: '#F0E3C6', fg: '#4B3B22', muted: '#85734F', gc: 'gl' } };
+    const th = themes[nv.theme];
+    const nr = { bg: th.bg, fg: th.fg, muted: th.muted, gc: th.gc, family: fonts[nv.font], pad: nv.margin === 'narrow' ? 16 : nv.margin === 'wide' ? 38 : 26, align: nv.align === 'justify' ? 'justify' : 'start' };
+    const paras = {
+      ar: ['وصل إلى الميناء قبل أن تشرق الشمس، وكان الضباب يلفّ السفن الراسية كأنه يخفي أسرارها عن العابرين. وقف قليلًا ينظر إلى الماء الساكن، ثم شدّ حقيبته على كتفه وسار نحو آخر الرصيف.',
+        'قال له العجوز الذي يبيع الحبال: «لا أحد يسافر في هذا الموسم». ابتسم الشاب ولم يجب، فبعض الأسئلة لا تحتاج إلى ردّ.',
+        'حين صعد إلى السفينة الصغيرة سمع الأجراس من بعيد، وأدرك أن المدينة التي عرفها صارت خلفه الآن، وأن كل ما تبقّى هو الأفق.'],
+      en: ['He reached the harbor before sunrise, the fog wrapping the moored ships as if hiding their secrets from passersby. He stood a moment watching the still water, then hitched his bag higher and walked toward the end of the pier.',
+        '"No one sails this season," said the old rope seller. The young man smiled and said nothing; some questions need no answer.',
+        'As he boarded the small ship he heard bells far away and knew the city he had always known was behind him now, and only the horizon remained.']
+    };
+    const num = (k) => (e) => this.setState({ [k]: Number(e.target.value) });
+    const slider = (label, key, min, max, step, val, fmt) => ({ isSlider: true, isSeg: false, label, min, max, step, val, frac: (val - min) / (max - min), valueLabel: fmt(val), set: num(key) });
+    const segRow = (label, seg) => ({ isSeg: true, isSlider: false, label, seg });
+    const withBt = (rows) => rows.map((r, i) => ({ ...r, bt: i === 0 ? 'none' : '1px solid ' + c.line }));
+    const nsGroups = [
+      { title: 'Text', rows: withBt([
+        segRow('Typeface', mkSeg('nvFont', [{ id: 'serif', label: 'Serif' }, { id: 'sans', label: 'Sans' }, { id: 'classic', label: 'Classic' }], nv.font, (id) => this.setState({ nvFont: id }))),
+        slider('Text size', 'nvSize', 14, 32, 1, nv.size, (v) => v + ' pt'),
+        slider('Line spacing', 'nvLine', 1.4, 2.6, 0.1, Math.round(nv.line * 10) / 10, (v) => v.toFixed(1) + '×'),
+        slider('Paragraph spacing', 'nvPara', 0, 32, 2, nv.para, (v) => v + ' px')
+      ]) },
+      { title: 'Page', rows: withBt([
+        segRow('Margins', mkSeg('nvMargin', [{ id: 'narrow', label: 'Narrow' }, { id: 'normal', label: 'Normal' }, { id: 'wide', label: 'Wide' }], nv.margin, (id) => this.setState({ nvMargin: id }))),
+        segRow('Alignment', mkSeg('nvAlign', [{ id: 'start', label: 'Natural' }, { id: 'justify', label: 'Justified' }], nv.align, (id) => this.setState({ nvAlign: id }))),
+        segRow('Page color', mkSeg('nvTheme', [{ id: 'app', label: 'Match app' }, { id: 'paper', label: 'Paper' }, { id: 'sepia', label: 'Sepia' }], nv.theme, (id) => this.setState({ nvTheme: id })))
+      ]) }
+    ];
+
+    /* ---------- settings list ---------- */
+    const fontName = { serif: 'Serif', sans: 'Sans', classic: 'Classic' }[nv.font];
+    const activeSources = srcDefs.filter((d) => srcIsOn(d.id)).length;
+    const rows = [
+      { label: 'Sources', value: activeSources + ' active', nav: true, go: go('sources') },
+      { label: 'Novel reading', value: fontName + ' · ' + nv.size, nav: true, go: () => this.setState({ screen: 'novelset', nsFrom: 'settings' }) },
+      { label: 'Downloads', value: dlIds.length + (dlIds.length === 1 ? ' title' : ' titles') + (Object.keys(jobs).length ? ' · active' : ''), nav: true, go: go('downloads') }
+    ].map((r, i) => ({ ...r, bt: i === 0 ? 'none' : '1px solid ' + c.line }));
+
+    const searchRes = this._search(st.q, works.filter((x) => srcIsOn(x.src)));
+    const backTo = { search: 'home', detail: st.from || 'home', reader: st.rfrom || 'detail', novel: st.rfrom || 'detail', add: 'sources', auth: 'settings', updates: 'home', sources: 'settings', novelset: st.nsFrom || 'settings', downloads: 'settings' };
+    const v = {};
+    ['home', 'library', 'search', 'detail', 'reader', 'novel', 'updates', 'sources', 'add', 'settings', 'auth', 'novelset', 'downloads'].forEach((k) => { v[k] = screen === k; });
+    const tabsOn = mainTabs.indexOf(screen) >= 0;
+
+    return {
+      c, gc, gcs, pc, accent, s, v, w, signedIn, signedOut: !signedIn, nv, nr, bars, rd,
+      back: go(backTo[screen] || 'home'),
+      dlList, dlEmpty: dlList.length === 0, toast, goAdd: () => this.setState({ screen: 'add', tested: false }), sh, tested, testRows, testLabel: tested ? 'Add source' : 'Test source', testGo: () => (tested ? this.setState({ tested: false, screen: 'sources' }) : this.setState({ tested: true })), closeSheet: () => this.setState({ sheet: null }), goAuth: go('auth'), goNotifs: go('updates'),
+      goNovelFromReader: () => this.setState({ screen: 'novelset', nsFrom: 'novel' }),
+      signOut: () => { try { window.RoxyAuth.signOut(); } catch (_) {} this.setState({ signedIn: false, user: null }); },
+      doSignIn: () => {
+        if (st.authBusy) return;
+        if (!window.RoxyAuth) { this.setState({ authErr: 'Sign-in is unavailable.' }); return; }
+        this.setState({ authBusy: true, authErr: '' });
+        window.RoxyAuth.signIn().then(() => this.setState({ authBusy: false, screen: 'settings' })).catch((e) => this.setState({ authBusy: false, authErr: window.RoxyAuth.explain(e) }));
+      },
+      authOp: st.authBusy ? 0.5 : 1, authLabel: st.authBusy ? 'Signing in…' : s.google, authErr: st.authErr || '',
+      user: { email: (st.user && st.user.email) || '', initial: (st.user && st.user.initial) || 'R', photoCss: st.user && st.user.photo ? 'url(' + st.user.photo + ')' : 'none' },
+      goSearch: () => this.setState({ screen: 'search', q: '' }),
+      q: st.q || '', onQ: (e) => this.setState({ q: e.target.value }),
+      qIdle: !this._norm(st.q), qNone: !!this._norm(st.q) && searchRes.length === 0,
+      results: searchRes.map((r) => ({ title: r.w.title, tdir: r.w.tdir, color: r.w.color, meta: r.w.kindLabel + ' · ' + r.w.srcLabel, close: r.close, open: open(r.w.id) })),
+      authTitle: authTab === 'in' ? 'Sign in' : 'Create account',
+      segN, segF, segV, segT, segA, segK, segR,
+      tabBar: { o: tabsOn ? 1 : 0, t: tabsOn ? 'none' : 'translateY(24px)', pe: tabsOn ? 'auto' : 'none' },
+      items: visible.map((x) => ({ ...x, open: tap(open(x.id)), ...lpFor(x) })),
+      count: visible.length,
+      bellCount: works.filter((x) => x.unread > 0 && inLib(x.id)).length, hasBell: works.some((x) => x.unread > 0 && inLib(x.id)),
+      libEmpty: libList.length === 0, libRows: libView === 'rows' && libList.length > 0, libPosters: libView === 'poster' && libList.length > 0,
+      libHintText: libView === 'rows' ? 'Tap a title to resume where you stopped. Swipe a row to remove it from your library.' : 'Tap a title to resume where you stopped.',
+      libItems: libList.map((x) => ({ ...x, line: lastRead(x), shortLine: 'Ch. ' + where(x).ch + ' · p. ' + where(x).page, resume: tap(resume(x)), ...lpFor(x), del: () => this.setState({ saved: { ...libMap, [x.id]: false } }) })),
+      chapters: [0, 1, 2, 3, 4, 5].map((i) => { const n = w0.ch + w0.unread - i; const done = !!dlc[curId + ':' + n]; return { title: 'Chapter ' + n, meta: (i < w0.unread ? 'New · unread' : (i === w0.unread ? 'In progress' : 'Read')) + (done ? ' · Downloaded' : ''), opacity: i > w0.unread ? 0.5 : 1, done, todo: !done, dlColor: done ? c.accentText : c.muted, dl: () => setDl(curId, [n], !done) }; }),
+      startRead, toggleSaved: () => this.setState({ saved: { ...(st.saved || {}), [curId]: !saved } }),
+      toggleBars: () => this.setState({ hidden: showBars }),
+      prevCh: () => { const o = Math.max(1 - w0.ch, (st.chOff || 0) - 1); this.setState({ chOff: o, page: 0, prog: { ...prog, [curId]: { ch: Math.max(1, w0.ch + o), page: 0 } } }); },
+      nextCh: () => { const o = Math.min(w0.unread, (st.chOff || 0) + 1); this.setState({ chOff: o, page: 0, prog: { ...prog, [curId]: { ch: Math.max(1, w0.ch + o), page: 0 } } }); },
+      pages: [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ label: 'Page ' + (n + 1) })),
+      novelParas: paras[w0.lang].map((t) => ({ text: t })),
+      smaller: () => this.setState({ nvSize: Math.max(14, nv.size - 2) }),
+      bigger: () => this.setState({ nvSize: Math.min(32, nv.size + 2) }),
+      updates: works.filter((x) => x.unread > 0 && inLib(x.id)).map((x, i) => ({ title: x.title, tdir: x.tdir, color: x.color, line: 'Ch. ' + (x.ch + x.unread) + ' · +' + x.unread, when: ['2 hours ago', '5 hours ago', 'Yesterday', 'Yesterday', '2 days ago'][i % 5], open: open(x.id) })),
+      sourceList: srcDefs.map((d) => { const on = srcIsOn(d.id); return { name: d.name, initial: d.initial, color: d.color, meta: d.meta, on, track: on ? accent : c.border, knob: on ? '23px' : '3px', flip: () => this.setState({ srcOn: { ...srcOn, [d.id]: !on } }) }; }),
+      kindHint: kindDefs.find((d) => d.id === kindId).hint,
+      contents: [['manga', 'Manga'], ['manhwa', 'Manhwa'], ['novel', 'Novels']].map((d) => { const on = !!picked[d[0]]; return { label: d[1], on, bg: on ? accent : 'transparent', fg: on ? c.onaccent : c.fg, border: on ? accent : c.border, flip: () => this.setState({ contents: { ...picked, [d[0]]: !on } }) }; }),
+      nsGroups, rows,
+      appInfo: [{ text: 'Version 0.1.0 · Build 12' }, { text: 'Updated Nov 29, 2026' }, { text: 'Beta channel' }]
+    };
+  }
+}
+</script>
+</body>
+</html>
