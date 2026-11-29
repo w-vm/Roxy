@@ -5,6 +5,9 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <execinfo.h>
+#include <mach/mach.h>
+#include <os/proc.h>
 
 static JavaVM *gVM = NULL;
 static char gLogPath[1024];
@@ -23,6 +26,22 @@ static void crashHandler(int sig) {
     if (gLogFd >= 0) { write(gLogFd, msg, strlen(msg)); char b[32]; int n = snprintf(b, sizeof b, "signal=%d\n", sig); write(gLogFd, b, n); fsync(gLogFd); }
     signal(sig, SIG_DFL); raise(sig);
 }
+static void segvHandler(int sig, siginfo_t *si, void *ctx) {
+    if (gLogFd >= 0) {
+        char b[96]; int n = snprintf(b, sizeof b, "!! SIGNAL %d addr=%p code=%d\n", sig, si ? si->si_addr : 0, si ? si->si_code : 0);
+        write(gLogFd, b, n);
+        void *bt[24]; int c = backtrace(bt, 24); backtrace_symbols_fd(bt, c, gLogFd); fsync(gLogFd);
+    }
+    signal(sig, SIG_DFL); raise(sig);
+}
+static void memMonitor(void) {
+    for (int i = 0; i < 160; i++) {
+        task_vm_info_data_t info; mach_msg_type_number_t cnt = TASK_VM_INFO_COUNT;
+        if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &cnt) == KERN_SUCCESS)
+            JLog([NSString stringWithFormat:@"mem footprint=%lluMB avail=%zuMB virt=%lluMB", info.phys_footprint >> 20, os_proc_available_memory() >> 20, info.virtual_size >> 20]);
+        usleep(i < 20 ? 100000 : 500000);
+    }
+}
 static void exitHandler(void) { JLog(@"!! exit() called (process is terminating)"); }
 static void setupLog(void) {
     if (gLogFd >= 0) return;
@@ -31,6 +50,8 @@ static void setupLog(void) {
     freopen(gLogPath, "a", stderr); freopen(gLogPath, "a", stdout);
     setvbuf(stderr, NULL, _IONBF, 0); setvbuf(stdout, NULL, _IONBF, 0);
     signal(SIGABRT, crashHandler); signal(SIGILL, crashHandler);
+    struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_sigaction = segvHandler; sa.sa_flags = SA_SIGINFO;
+    sigaction(SIGSEGV, &sa, NULL); sigaction(SIGBUS, &sa, NULL);
     atexit(exitHandler);
 }
 
@@ -57,12 +78,14 @@ static void setupLog(void) {
                 [@"-Djava.class.path=" stringByAppendingString:self.cp],
                 [@"-Djava.io.tmpdir=" stringByAppendingString:tmp],
                 [@"-Duser.home=" stringByAppendingString:docs],
-                @"-Dfile.encoding=UTF-8", @"-Xmx384m", @"-Xss1m", @"-Xshare:off",
+                @"-Dfile.encoding=UTF-8", @"-Xms16m", @"-Xmx256m", @"-Xss1m", @"-Xshare:off",
+                @"-XX:MaxMetaspaceSize=96m", @"-XX:CompressedClassSpaceSize=64m", @"-XX:ReservedCodeCacheSize=16m",
                 @"-XX:+UseSerialGC", @"-XX:-UsePerfData", @"-XX:+DisplayVMOutputToStderr",
                 [@"-XX:ErrorFile=" stringByAppendingString:[docs stringByAppendingString:@"/hs_err.log"]],
-                @"-Xlog:all=warning:stderr", @"-Xlog:init=info:stderr"
+                @"-Xlog:all=debug:stderr"
             ];
             JLog(@"calling JNI_CreateJavaVM");
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ memMonitor(); });
             JavaVMOption o[24];
             for (NSUInteger i = 0; i < opts.count; i++) o[i].optionString = (char *)[opts[i] UTF8String];
             JavaVMInitArgs a = { .version = JNI_VERSION_10, .nOptions = (jint)opts.count, .options = o, .ignoreUnrecognized = JNI_TRUE };
