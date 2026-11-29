@@ -4,6 +4,8 @@ on:
   push:
     branches: [engine]
     paths: ['.github/workflows/jdk-ios.yml']
+permissions:
+  contents: write
 jobs:
   jdk:
     runs-on: macos-15
@@ -38,9 +40,14 @@ jobs:
       - name: Package
         working-directory: jdk-mobile
         run: |
-          I=build/ios-aarch64-zero-release/images
-          ls $I; ls $I/jdk $I/jdk/lib | head -40
-          find $I/static-libs -name '*.a' | sed 's|.*/||' | sort | tr '\n' ' '
-          tar -czf $GITHUB_WORKSPACE/jdk-ios-static.tgz -C $I static-libs jdk/lib/modules jdk/conf jdk/release jdk/lib/jvm.cfg
-      - uses: actions/upload-artifact@v4
-        with: { name: jdk-ios-static, path: jdk-ios-static.tgz }
+          I=build/ios-aarch64-zero-release
+          { echo "images:"; ls $I/images; echo; echo "modules/jvm.cfg/release files:"; find $I/images \( -name modules -o -name jvm.cfg -o -name release -o -name 'lib*.a' \) | sed "s|$I/||" | sort; } > $GITHUB_WORKSPACE/listing.txt 2>&1 || true
+          cd $I/images
+          D=$(ls -d jdk* 2>/dev/null | grep -v static | head -1)
+          tar -czf $GITHUB_WORKSPACE/jdk-ios.tgz static-libs ${D:+$D/lib/modules $D/conf $D/release $D/lib/jvm.cfg} 2>>$GITHUB_WORKSPACE/listing.txt || tar -czf $GITHUB_WORKSPACE/jdk-ios.tgz static-libs
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: jdk-ios-${{ github.run_number }}
+          name: iOS JDK (zero) ${{ github.run_number }}
+          body_path: listing.txt
+          files: jdk-ios.tgz
