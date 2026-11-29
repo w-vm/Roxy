@@ -1,12 +1,18 @@
 import SwiftUI
 
+struct Reading: Identifiable {
+    let chapter: Chapter
+    let pages: [String]
+    var id: String { chapter.id }
+}
+
 struct DetailView: View {
     @Environment(Store.self) var store
     @Environment(Downloads.self) var dl
     let manga: Manga
     @State private var chapters: [Chapter] = []
-    @State private var pages: [String] = []
-    @State private var open: Chapter?
+    @State private var reading: Reading?
+    @Environment(\.openURL) private var openURL
     @State private var loading = true
     @State private var shown = ""
     @State private var translated = false
@@ -51,11 +57,15 @@ struct DetailView: View {
                 }
                 Text("\(chapters.count) chapters").font(.headline)
                 if loading { ProgressView() }
+                if !loading && chapters.isEmpty {
+                    Text("No English or Arabic chapters are available for this title on this source.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 LazyVStack(spacing: 0) {
                     ForEach(chapters) { c in
                         HStack(spacing: 0) {
                             Button { Task { await openChapter(c) } } label: {
-                                Text(c.name)
+                                Text(c.name + (c.ext != nil ? "  ↗" : ""))
                                     .foregroundStyle(store.read.contains(c.id) ? Color.secondary : Color.primary)
                                     .multilineTextAlignment(.leading)
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,7 +90,7 @@ struct DetailView: View {
             loading = false
         }
         .task { await prepareDesc() }
-        .fullScreenCover(item: $open) { c in ReaderView(chapter: c, pages: pages) }
+        .fullScreenCover(item: $reading) { r in ReaderView(chapter: r.chapter, pages: r.pages) }
         .alert("Error", isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
             Button("OK") {}
         } message: { Text(msg ?? "") }
@@ -88,7 +98,9 @@ struct DetailView: View {
     }
 
     func prepareDesc() async {
-        let clean = Translator.clean(manga.desc)
+        var raw = manga.desc
+        if raw.isEmpty, let s = store.source(manga.sourceId), let d = await s.details(manga) { raw = d }
+        let clean = Translator.clean(raw)
         shown = clean
         guard !clean.isEmpty, !Translator.isArabic(clean) else { return }
         if let c = Translator.cached(manga.id) { shown = c; translated = true; return }
@@ -106,7 +118,9 @@ struct DetailView: View {
     }
 
     @ViewBuilder func dlButton(_ c: Chapter) -> some View {
-        if dl.has(c) {
+        if c.ext != nil {
+            Color.clear.frame(width: 44, height: 44)
+        } else if dl.has(c) {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary).frame(width: 44, height: 44)
                 .contextMenu { Button("Remove download", role: .destructive) { dl.remove(c) } }
         } else if let p = dl.progress[c.id] {
@@ -123,6 +137,8 @@ struct DetailView: View {
     }
 
     func openChapter(_ c: Chapter) async {
+        if let e = c.ext, let u = URL(string: e) { store.markRead(c); openURL(u); return }
+        var pages: [String]
         if let local = dl.pages(c) {
             pages = local
         } else {
@@ -131,6 +147,6 @@ struct DetailView: View {
         }
         if pages.isEmpty { msg = "This chapter has no pages."; return }
         store.markRead(c)
-        open = c
+        reading = Reading(chapter: c, pages: pages)
     }
 }

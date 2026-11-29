@@ -11,6 +11,7 @@ struct Chapter: Identifiable, Codable, Hashable {
     var id: String
     var name: String
     var number: Double
+    var ext: String? = nil   // external reader link (official publisher)
 }
 struct SourceDef: Codable, Identifiable, Hashable {
     var id: String

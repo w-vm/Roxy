@@ -2,6 +2,7 @@ import SwiftUI
 import PhotosUI
 
 struct SettingsView: View {
+    @Environment(\.openURL) private var openURL
     @Environment(Store.self) var store
     @Environment(Auth.self) var auth
     @Environment(Downloads.self) var dl
@@ -120,10 +121,12 @@ struct SettingsView: View {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "MMM d, yyyy"
         let built = (try? Bundle.main.executableURL?.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date()
         return VStack(spacing: 8) {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 Text("Made by").foregroundStyle(.secondary)
-                Link("wvm", destination: URL(string: "https://instagram.com/wvm")!)
-                    .underline().foregroundStyle(.primary)
+                Text("wvm").underline().foregroundStyle(.primary)
+                    .onTapGesture { openURL(URL(string: "https://instagram.com/wvm")!) }
+                RemoteImage(url: "https://github.com/w-vm.png", fill: true)
+                    .frame(width: 16, height: 16).clipShape(Circle())
             }
             .font(.system(size: 12))
             VStack(spacing: 4) {
@@ -185,7 +188,7 @@ struct DownloadsView: View {
                         Text("\(dl.count(for: m)) chapters").font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                .swipeActions { Button("Remove", role: .destructive) { dl.removeAll(m) } }
+                .swipeActions { Button("Delete", role: .destructive) { dl.removeAll(m) }.tint(.red) }
             }
         }
         .navigationTitle("Downloads")
@@ -209,17 +212,19 @@ struct SourcesView: View {
                         Text(s.name)
                         Text("\(s.lang) · \(s.type)").font(.caption).foregroundStyle(.secondary)
                     }
-                    .swipeActions { Button("Remove", role: .destructive) { store.uninstall(s) } }
+                    .swipeActions { Button("Delete", role: .destructive) { store.uninstall(s) }.tint(.red) }
                 }
             }
-            Section("Repositories") {
+            Section {
                 ForEach(store.repos, id: \.self) { r in
                     NavigationLink { RepoView(url: r) } label: {
                         Text(r).font(.footnote).lineLimit(1)
                     }
-                    .swipeActions { Button("Remove", role: .destructive) { store.removeRepo(r) } }
+                    .swipeActions { Button("Delete", role: .destructive) { store.removeRepo(r) }.tint(.red) }
                 }
                 Button("Add repository") { adding = true }
+            } header: { Text("Repositories") } footer: {
+                Text("To use Mihon / keiyoushi extensions, run Suwayomi-Server and add its address here (for example http://192.168.1.5:4567). Install the extensions in Suwayomi, then add their sources from the server entry.")
             }
         }
         .navigationTitle("Sources")

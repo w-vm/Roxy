@@ -12,6 +12,7 @@ struct HomeView: View {
     @State private var filter = Filter()
     @State private var loading = false
     @State private var err: String?
+    @State private var tagsOpen = false
 
     var activeId: String? {
         store.installed.contains { $0.id == store.currentSource } ? store.currentSource : store.installed.first?.id
@@ -68,22 +69,31 @@ struct HomeView: View {
         }
     }
 
-    func chips(_ s: MangaSource) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+    @ViewBuilder func chips(_ s: MangaSource) -> some View {
+        if !s.kinds.isEmpty || !s.genres.isEmpty {
             HStack(spacing: 8) {
-                ForEach(s.kinds, id: \.0) { k in
-                    Chip(label: k.1, on: filter.kind == k.0) { filter.kind = k.0 }
-                }
-                Rectangle().fill(.quaternary).frame(width: 1, height: 20)
-                ForEach(s.genres, id: \.self) { g in
-                    Chip(label: g, on: filter.tags.contains(g)) {
-                        if filter.tags.contains(g) { filter.tags.remove(g) } else { filter.tags.insert(g) }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(s.kinds, id: \.0) { k in
+                            Chip(label: k.1, on: filter.kind == k.0) { filter.kind = k.0 }
+                        }
                     }
                 }
+                if !s.genres.isEmpty {
+                    Button { tagsOpen = true } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "tag")
+                            if !filter.tags.isEmpty { Text("\(filter.tags.count)").font(.system(size: 13, weight: .bold)) }
+                        }
+                        .padding(.horizontal, 14).frame(height: 34)
+                        .glassEffect(.regular, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            .padding(.horizontal)
+            .padding(.horizontal).padding(.bottom, 12)
+            .sheet(isPresented: $tagsOpen) { TagsSheet(genres: s.genres, selected: $filter.tags) }
         }
-        .padding(.bottom, 12)
     }
 
     func reset() async {
@@ -96,7 +106,7 @@ struct HomeView: View {
         guard !loading, more, let id = activeId, let def = store.installed.first(where: { $0.id == id }) else { return }
         guard let src = store.source(id) else {
             err = def.type == "tachiyomi"
-                ? "\(def.name) is an Android extension (APK). iOS can't run these directly; use a native source such as MangaDex."
+                ? "\(def.name) is an Android extension (APK). iOS can't run these directly. Add your Suwayomi server in Settings › Sources to use them."
                 : "This source type isn't supported yet."
             return
         }
@@ -113,5 +123,33 @@ struct HomeView: View {
             if ep == epoch, !(error is CancellationError) { err = error.localizedDescription }
         }
         if ep == epoch { loading = false }
+    }
+}
+
+struct TagsSheet: View {
+    let genres: [String]
+    @Binding var selected: Set<String>
+    @Environment(\.dismiss) var dismiss
+    var body: some View {
+        NavigationStack {
+            List(genres, id: \.self) { g in
+                Button {
+                    if selected.contains(g) { selected.remove(g) } else { selected.insert(g) }
+                } label: {
+                    HStack {
+                        Text(g).foregroundStyle(.primary)
+                        Spacer()
+                        if selected.contains(g) { Image(systemName: "checkmark").foregroundStyle(.primary) }
+                    }
+                }
+            }
+            .navigationTitle("Tags")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Clear") { selected = [] } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

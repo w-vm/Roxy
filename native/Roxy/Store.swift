@@ -69,6 +69,21 @@ private let oldDefaultRepo = "https://raw.githubusercontent.com/w-vm/roxy/main/c
     }
     func fetchRepo(_ u: String) async throws -> RepoIndex {
         var lastErr: Error = URLError(.badURL)
+        let trimmed = u.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let url = URL(string: trimmed), url.host != nil, url.path.isEmpty || url.path == "/" {
+            // bare host[:port] = a Suwayomi server
+            let base = trimmed.hasSuffix("/") ? String(trimmed.dropLast()) : trimmed
+            let (d, r) = try await URLSession.shared.data(from: URL(string: base + "/api/v1/source/list")!)
+            if let h = r as? HTTPURLResponse, h.statusCode != 200 { throw URLError(.badServerResponse) }
+            let arr = (try JSONSerialization.jsonObject(with: d) as? [[String: Any]]) ?? []
+            let defs: [SourceDef] = arr.compactMap { s in
+                guard let id = (s["id"] as? String) ?? (s["id"] as? Int).map(String.init) else { return nil }
+                let name = (s["displayName"] as? String) ?? (s["name"] as? String) ?? id
+                return SourceDef(id: "\(id)@\(base)", name: name, lang: s["lang"] as? String ?? "",
+                                 type: "suwayomi", baseUrl: base, nsfw: s["isNsfw"] as? Bool)
+            }
+            return RepoIndex(name: "Suwayomi · \(url.host ?? "")", sources: defs)
+        }
         for c in candidates(u) {
             guard let url = URL(string: c) else { continue }
             do {
