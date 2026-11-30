@@ -28,6 +28,7 @@ jobs:
           # runtime data the cross-built exploded JDK lacks: time zones, CA certs, security config (from the host JDK)
           J=$JAVA_HOME
           mkdir -p lib/lib/security lib/conf/security
+          find lib -type l -delete   # build-tree symlinks (tzdb.dat, jvm.cfg...) dangle inside the app bundle
           cp $J/lib/tzdb.dat lib/lib/ && cp $J/lib/security/cacerts lib/lib/security/ && cp $J/conf/security/java.security lib/conf/security/
           { echo "AFTER-CP lib/lib:"; ls -la lib/lib | head -12; echo "JAVA_HOME=$J"; ls -la $J/lib/tzdb.dat; } > $GITHUB_WORKSPACE/diag-fetch.txt 2>&1 || true
           # drop developer-tool modules we never run on the phone
