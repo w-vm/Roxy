@@ -1,4 +1,4 @@
-name: Build Suwayomi-Server JAR
+name: Fetch + slim Suwayomi-Server JAR
 on:
   workflow_dispatch:
   push:
@@ -9,42 +9,33 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 40
     steps:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Clone Suwayomi-Server (pinned)
+      - name: Download official Suwayomi-Server release JAR
         run: |
-          git clone https://github.com/Suwayomi/Suwayomi-Server.git sw
-          cd sw && git checkout -q 4081b05
-      - name: Build shadow JAR
-        working-directory: sw
-        run: ./gradlew :server:shadowJar --no-daemon --console=plain > $GITHUB_WORKSPACE/gradle.log 2>&1 || true
-      - name: Locate JAR
+          curl -fL -o full.jar https://github.com/Suwayomi/Suwayomi-Server/releases/download/v2.4.2373/Suwayomi-Server-v2.4.2373.jar
+          ls -la full.jar
+          unzip -l full.jar | awk '{print $1, $4}' | sort -rn | head -30 > top.txt
+          unzip -Z1 full.jar | grep -E '\.(so|dll|dylib|jnilib)$' | head -60 > natives.txt || true
+      - name: Slim (drop desktop native libs, which iOS cannot load anyway)
         run: |
-          { echo '```'; grep -E "FAILED|error:|Exception|What went wrong|BUILD|Could not|not found" gradle.log | cut -c1-220 | head -25; echo '--- tail'; tail -12 gradle.log | cut -c1-200; echo '--- jars'; find sw -name '*.jar' -path '*build*' -printf '%s %p\n' | sort -rn | head -5; echo '```'; } > build-info.txt
-          J=$(find sw -name '*.jar' -path '*build*' -size +15M -printf '%s %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
-          echo "JAR=$J"; [ -n "$J" ] && cp "$J" suwayomi-server.jar && ls -la suwayomi-server.jar
-          [ -f suwayomi-server.jar ] || { cp build-info.txt body.txt; exit 1; }
+          cp full.jar suwayomi-server.jar
+          zip -q -d suwayomi-server.jar '*.so' '*.dll' '*.dylib' '*.jnilib' 'META-INF/native/*' || true
+          ls -la suwayomi-server.jar
       - name: Smoke test on desktop JVM
         run: |
-          mkdir -p /tmp/swdata
-          P=suwayomi.tachidesk.config.server
-          nohup java -Djava.awt.headless=true -D$P.rootDir=/tmp/swdata -D$P.systemTrayEnabled=false -D$P.initialOpenInBrowserEnabled=false \
+          mkdir -p /tmp/swdata; P=suwayomi.tachidesk.config.server
+          nohup java -Xmx512m -Djava.awt.headless=true -D$P.rootDir=/tmp/swdata -D$P.systemTrayEnabled=false -D$P.initialOpenInBrowserEnabled=false \
             -D$P.webUIEnabled=false -D$P.kcefEnabled=false -D$P.flareSolverrEnabled=false -D$P.ip=127.0.0.1 -D$P.port=4567 \
             -jar suwayomi-server.jar > server.log 2>&1 &
-          OK=no; for i in $(seq 1 60); do sleep 3; if curl -sf http://127.0.0.1:4567/api/v1/settings/about > about.json; then OK=yes; break; fi; done
-          { cat build-info.txt; echo "smoke_test_started=$OK"; echo '```'; cat about.json 2>/dev/null | head -c 400; echo; tail -40 server.log | cut -c1-220; echo '```'; } > body.txt
-          curl -s -X POST -H 'Content-Type: application/json' -d '{"query":"{ sources { nodes { id name } } }"}' http://127.0.0.1:4567/api/graphql | head -c 300 >> body.txt || true
-      - name: Fallback body
-        if: always()
-        run: '[ -f body.txt ] || cp build-info.txt body.txt || echo none > body.txt'
+          OK=no; for i in $(seq 1 80); do sleep 3; if curl -sf http://127.0.0.1:4567/api/v1/settings/about > about.json; then OK=yes; echo "up after $((i*3))s" > up.txt; break; fi; done
+          { echo "smoke_test_started=$OK $(cat up.txt 2>/dev/null)"; echo "jar: $(stat -c%s suwayomi-server.jar) bytes (full $(stat -c%s full.jar))"; echo '```'; head -c 300 about.json 2>/dev/null; echo; echo '--- biggest entries'; head -12 top.txt; echo '--- natives removed'; wc -l < natives.txt; echo '--- server.log tail'; tail -25 server.log | cut -c1-200; echo '```'; } > body.txt
       - uses: softprops/action-gh-release@v2
         if: always()
         with:
-          tag_name: suwayomi-${{ github.run_number }}
-          name: Suwayomi-Server JAR ${{ github.run_number }}
+          tag_name: suwayomi-jar-${{ github.run_number }}
+          name: Suwayomi-Server JAR (slim) ${{ github.run_number }}
           body_path: body.txt
-          files: |
-            suwayomi-server.jar
+          files: suwayomi-server.jar
