@@ -1,0 +1,36 @@
+name: Patch IPA (add JDK data files)
+on:
+  workflow_dispatch:
+  push:
+    branches: [engine]
+    paths: ['.github/workflows/patch-ipa.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Patch latest engine IPA
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG=$(gh release list --limit 40 --json tagName -q '[.[]|select(.tagName|test("^engine-[0-9]+$"))][0].tagName')
+          echo "base: $TAG"
+          gh release download "$TAG" -p Roxy-native.ipa
+          mkdir x && cd x && unzip -q ../Roxy-native.ipa
+          L=Payload/Roxy.app/lib
+          mkdir -p $L/lib/security $L/conf/security
+          cp $JAVA_HOME/lib/tzdb.dat $L/lib/tzdb.dat
+          cp $JAVA_HOME/lib/security/cacerts $L/lib/security/cacerts
+          cp $JAVA_HOME/conf/security/java.security $L/conf/security/java.security
+          { echo "base=$TAG"; echo '```'; find $L/lib -type f | head; ls -la $L/lib/tzdb.dat $L/lib/security/cacerts; echo '```'; } > ../notes.txt
+          zip -qr ../Roxy-native-patched.ipa Payload
+          cd .. && ls -la Roxy-native-patched.ipa
+          echo "TAG=$TAG" >> $GITHUB_ENV
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}-patched
+          name: ${{ env.TAG }} patched (tzdb + cacerts)
+          body_path: notes.txt
+          files: Roxy-native-patched.ipa
