@@ -20,10 +20,13 @@ jobs:
           cd sw && git checkout -q 4081b05
       - name: Build shadow JAR
         working-directory: sw
-        run: ./gradlew :server:shadowJar --no-daemon -q 2>&1 | tail -30
+        run: ./gradlew :server:shadowJar --no-daemon --console=plain > $GITHUB_WORKSPACE/gradle.log 2>&1 || true
       - name: Locate JAR
         run: |
-          J=$(find sw/server/build -name '*.jar' -size +20M | head -1); echo "JAR=$J"; cp "$J" suwayomi-server.jar; ls -la suwayomi-server.jar
+          { echo '```'; grep -E "FAILED|error:|Exception|What went wrong|BUILD|Could not|not found" gradle.log | cut -c1-220 | head -25; echo '--- tail'; tail -12 gradle.log | cut -c1-200; echo '--- jars'; find sw -name '*.jar' -path '*build*' -printf '%s %p\n' | sort -rn | head -5; echo '```'; } > build-info.txt
+          J=$(find sw -name '*.jar' -path '*build*' -size +15M -printf '%s %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
+          echo "JAR=$J"; [ -n "$J" ] && cp "$J" suwayomi-server.jar && ls -la suwayomi-server.jar
+          [ -f suwayomi-server.jar ] || { cp build-info.txt body.txt; exit 1; }
       - name: Smoke test on desktop JVM
         run: |
           mkdir -p /tmp/swdata
@@ -32,12 +35,16 @@ jobs:
             -D$P.webUIEnabled=false -D$P.kcefEnabled=false -D$P.flareSolverrEnabled=false -D$P.ip=127.0.0.1 -D$P.port=4567 \
             -jar suwayomi-server.jar > server.log 2>&1 &
           OK=no; for i in $(seq 1 60); do sleep 3; if curl -sf http://127.0.0.1:4567/api/v1/settings/about > about.json; then OK=yes; break; fi; done
-          { echo "smoke_test_started=$OK"; echo '```'; cat about.json 2>/dev/null | head -c 400; echo; tail -40 server.log | cut -c1-220; echo '```'; } > body.txt
+          { cat build-info.txt; echo "smoke_test_started=$OK"; echo '```'; cat about.json 2>/dev/null | head -c 400; echo; tail -40 server.log | cut -c1-220; echo '```'; } > body.txt
           curl -s -X POST -H 'Content-Type: application/json' -d '{"query":"{ sources { nodes { id name } } }"}' http://127.0.0.1:4567/api/graphql | head -c 300 >> body.txt || true
+      - name: Fallback body
+        if: always()
+        run: '[ -f body.txt ] || cp build-info.txt body.txt || echo none > body.txt'
       - uses: softprops/action-gh-release@v2
         if: always()
         with:
           tag_name: suwayomi-${{ github.run_number }}
           name: Suwayomi-Server JAR ${{ github.run_number }}
           body_path: body.txt
-          files: suwayomi-server.jar
+          files: |
+            suwayomi-server.jar
