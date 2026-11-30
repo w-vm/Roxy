@@ -47,11 +47,18 @@ jobs:
           make CONF=ios-aarch64-zero-release jmods 2>&1 | tail -15 || true
           B=build/ios-aarch64-zero-release
           { echo "TOP:"; ls $B; echo "JDK:"; ls $B/jdk $B/jdk/modules 2>&1 | head -40; echo "JMODS:"; ls $B/images/jmods 2>&1 | head; ls $B/jmods 2>&1 | head; } > $GITHUB_WORKSPACE/diag.txt 2>&1 || true
+      - name: Build extra modules (java.sql etc.)
+        working-directory: jdk-mobile
+        run: |
+          for m in java.sql java.sql.rowset java.transaction.xa java.net.http java.scripting java.compiler java.xml.crypto jdk.unsupported jdk.zipfs jdk.httpserver jdk.charsets jdk.localedata jdk.naming.dns jdk.xml.dom jdk.jfr jdk.management.jfr; do
+            echo "== $m"; make CONF=ios-aarch64-zero-release $m 2>&1 | tail -2 || true
+          done
+          ls build/ios-aarch64-zero-release/jdk/modules > $GITHUB_WORKSPACE/modules.txt
       - name: Package
         working-directory: jdk-mobile
         run: |
           I=build/ios-aarch64-zero-release
-          { cat $GITHUB_WORKSPACE/diag.txt; echo "images:"; ls $I/images; echo; echo "modules/jvm.cfg/release files:"; find $I/images \( -name modules -o -name jvm.cfg -o -name release -o -name 'lib*.a' \) | sed "s|$I/||" | sort; } > $GITHUB_WORKSPACE/listing.txt 2>&1 || true
+          { echo MODULES:; cat $GITHUB_WORKSPACE/modules.txt | tr '\n' ' '; echo; cat $GITHUB_WORKSPACE/diag.txt; echo "images:"; ls $I/images; echo; echo "modules/jvm.cfg/release files:"; find $I/images \( -name modules -o -name jvm.cfg -o -name release -o -name 'lib*.a' \) | sed "s|$I/||" | sort; } > $GITHUB_WORKSPACE/listing.txt 2>&1 || true
           cd $GITHUB_WORKSPACE/jdk-mobile/$I
           tar -czf $GITHUB_WORKSPACE/jdk-ios.tgz images/static-libs jdk/modules jdk/lib jdk/conf jdk/include jdk/release
       - uses: softprops/action-gh-release@v2
