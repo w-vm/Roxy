@@ -52,10 +52,16 @@ jobs:
           gh release delete engine-log --yes --cleanup-tag 2>/dev/null || true
           gh release create engine-log --title "engine build log" --notes-file errs.txt
       - name: Package IPA
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cd native
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Roxy.app Payload/
+          # Xcode's folder-reference copy drops regular files under lib/lib (tzdb.dat, cacerts, jvm.cfg...): overlay them explicitly
+          rsync -a EngineLibs/lib/ Payload/Roxy.app/lib/
+          { echo '```'; echo "lib/lib files in bundle:"; find Payload/Roxy.app/lib/lib -type f | sed 's#.*Roxy.app/##' | head -20; echo '```'; } > bundle-check.txt
+          cat bundle-check.txt
           zip -qr Roxy-native.ipa Payload
+          gh release edit engine-log --notes-file bundle-check.txt || true
       - uses: actions/upload-artifact@v4
         with: { name: Roxy-native, path: native/Roxy-native.ipa }
       - uses: softprops/action-gh-release@v2
