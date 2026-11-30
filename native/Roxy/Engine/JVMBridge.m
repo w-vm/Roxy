@@ -39,11 +39,11 @@ static void segvHandler(int sig, siginfo_t *si, void *ctx) {
     signal(sig, SIG_DFL); raise(sig);
 }
 static void memMonitor(void) {
-    for (int i = 0; i < 160; i++) {
+    for (int i = 0; i < 400; i++) {
         task_vm_info_data_t info; mach_msg_type_number_t cnt = TASK_VM_INFO_COUNT;
         if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &cnt) == KERN_SUCCESS)
             JLog([NSString stringWithFormat:@"mem footprint=%lluMB avail=%zuMB virt=%lluMB", info.phys_footprint >> 20, os_proc_available_memory() >> 20, info.virtual_size >> 20]);
-        usleep(i < 20 ? 100000 : 500000);
+        usleep(i < 20 ? 100000 : 5000000);
     }
 }
 static mach_port_t gExcPort = MACH_PORT_NULL;
@@ -156,10 +156,20 @@ static void setupLog(void) {
 + (NSString *)lastLog {
     NSString *p = [LogDir() stringByAppendingPathComponent:@"jvm.log"];
     NSString *t = [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil] ?: @"";
+    NSMutableArray *rest = [NSMutableArray array], *errs = [NSMutableArray array];
+    for (NSString *l in [t componentsSeparatedByString:@"\n"]) {
+        if ([l containsString:@"mem footprint"]) continue;
+        [rest addObject:l];
+        if ([l hasPrefix:@"Caused by"] || [l containsString:@"Exception"] || [l containsString:@"Error:"] || [l containsString:@" ERROR "] || [l hasPrefix:@"!!"])
+            if (![errs containsObject:l]) [errs addObject:l];
+    }
+    NSArray *eTail = errs.count > 25 ? [errs subarrayWithRange:NSMakeRange(errs.count - 25, 25)] : errs;
+    NSArray *rTail = rest.count > 45 ? [rest subarrayWithRange:NSMakeRange(rest.count - 45, 45)] : rest;
+    NSString *out = [NSString stringWithFormat:@"== ERRORS ==\n%@\n\n== LOG TAIL ==\n%@", [eTail componentsJoinedByString:@"\n"], [rTail componentsJoinedByString:@"\n"]];
     NSString *h = [LogDir() stringByAppendingPathComponent:@"hs_err.log"];
     NSString *e = [NSString stringWithContentsOfFile:h encoding:NSUTF8StringEncoding error:nil];
-    if (e.length) t = [t stringByAppendingFormat:@"\n=== hs_err.log (first 1500) ===\n%@", [e substringToIndex:MIN(1500, e.length)]];
-    return t.length > 6000 ? [t substringFromIndex:t.length - 6000] : t;
+    if (e.length) out = [out stringByAppendingFormat:@"\n=== hs_err.log ===\n%@", [e substringToIndex:MIN(1500, e.length)]];
+    return out.length > 9000 ? [out substringToIndex:9000] : out;
 }
 + (void)clearLog {
     NSString *d = LogDir();
