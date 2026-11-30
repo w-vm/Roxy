@@ -125,7 +125,7 @@ static void setupLog(void) {
                 @"-XX:MaxMetaspaceSize=96m", @"-XX:CompressedClassSpaceSize=64m", @"-XX:ReservedCodeCacheSize=16m",
                 @"-XX:+UseSerialGC", @"-XX:-UsePerfData", @"-XX:+DisplayVMOutputToStderr",
                 [@"-XX:ErrorFile=" stringByAppendingString:[docs stringByAppendingString:@"/hs_err.log"]],
-                @"-Xlog:all=debug:stderr"
+                @"-Xlog:all=warning:stderr"
             ];
             JLog(@"calling JNI_CreateJavaVM");
             dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ memMonitor(); });
