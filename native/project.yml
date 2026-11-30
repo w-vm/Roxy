@@ -57,6 +57,16 @@ targets:
           - $(SRCROOT)/EngineLibs/images/static-libs/lib/libnet.a
           - -force_load
           - $(SRCROOT)/EngineLibs/images/static-libs/lib/libnio.a
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/libprefs.a
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/libmanagement.a
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/libmanagement_ext.a
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/libextnet.a
+          - -force_load
+          - $(SRCROOT)/EngineLibs/images/static-libs/lib/libsyslookup.a
           - -lffi
           - -lc++
           - -lz
