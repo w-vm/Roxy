@@ -8,6 +8,10 @@
 #include <execinfo.h>
 #include <mach/mach.h>
 #include <os/proc.h>
+#include <mach/exception.h>
+#include <pthread.h>
+#include <dlfcn.h>
+#include <mach-o/dyld.h>
 
 static JavaVM *gVM = NULL;
 static char gLogPath[1024];
@@ -42,6 +46,43 @@ static void memMonitor(void) {
         usleep(i < 20 ? 100000 : 500000);
     }
 }
+static mach_port_t gExcPort = MACH_PORT_NULL;
+static void *excThread(void *arg) {
+    struct { mach_msg_header_t head; mach_msg_body_t body; mach_msg_port_descriptor_t thread, task; NDR_record_t ndr;
+             exception_type_t exception; mach_msg_type_number_t codeCnt; int64_t code[4]; char pad[512]; } req;
+    struct { mach_msg_header_t head; NDR_record_t ndr; kern_return_t ret; } rep;
+    int logged = 0;
+    for (;;) {
+        memset(&req, 0, sizeof req);
+        kern_return_t kr = mach_msg(&req.head, MACH_RCV_MSG, 0, sizeof req, gExcPort, MACH_MSG_TIMEOUT_NONE, MACH_PORT_NULL);
+        if (kr != KERN_SUCCESS) continue;
+        if (logged++ < 40) {
+            arm_thread_state64_t st; mach_msg_type_number_t cnt = ARM_THREAD_STATE64_COUNT; uint64_t pc = 0, lr = 0, fp = 0;
+            if (thread_get_state(req.thread.name, ARM_THREAD_STATE64, (thread_state_t)&st, &cnt) == KERN_SUCCESS) {
+                pc = arm_thread_state64_get_pc(st); lr = arm_thread_state64_get_lr(st); fp = arm_thread_state64_get_fp(st);
+            }
+            Dl_info di; memset(&di, 0, sizeof di); dladdr((void *)pc, &di);
+            JLog([NSString stringWithFormat:@"!! MACH EXC type=%d code0=%lld code1=%lld pc=0x%llx lr=0x%llx sym=%s img=%s slide=0x%lx",
+                  req.exception, req.code[0], req.code[1], pc, lr, di.dli_sname ?: "?", di.dli_fname ? strrchr(di.dli_fname, '/') + 1 : "?",
+                  (long)_dyld_get_image_vmaddr_slide(0)]);
+        }
+        memset(&rep, 0, sizeof rep);
+        rep.head.msgh_bits = MACH_MSGH_BITS(MACH_MSGH_BITS_REMOTE(req.head.msgh_bits), 0);
+        rep.head.msgh_remote_port = req.head.msgh_remote_port; rep.head.msgh_size = sizeof rep;
+        rep.head.msgh_id = req.head.msgh_id + 100; rep.ndr = NDR_record; rep.ret = KERN_FAILURE; // pass on to normal signal path
+        mach_msg(&rep.head, MACH_SEND_MSG, sizeof rep, 0, MACH_PORT_NULL, MACH_MSG_TIMEOUT_NONE, MACH_PORT_NULL);
+    }
+    return NULL;
+}
+static void installMachHandler(void) {
+    if (mach_port_allocate(mach_task_self(), MACH_PORT_RIGHT_RECEIVE, &gExcPort) != KERN_SUCCESS) return;
+    mach_port_insert_right(mach_task_self(), gExcPort, gExcPort, MACH_MSG_TYPE_MAKE_SEND);
+    kern_return_t kr = task_set_exception_ports(mach_task_self(),
+        EXC_MASK_BAD_ACCESS | EXC_MASK_BAD_INSTRUCTION | EXC_MASK_ARITHMETIC | EXC_MASK_BREAKPOINT | EXC_MASK_GUARD,
+        gExcPort, EXCEPTION_DEFAULT | MACH_EXCEPTION_CODES, THREAD_STATE_NONE);
+    JLog([NSString stringWithFormat:@"mach exception handler installed kr=%d", kr]);
+    pthread_t t; pthread_create(&t, NULL, excThread, NULL); pthread_detach(t);
+}
 static void exitHandler(void) { JLog(@"!! exit() called (process is terminating)"); }
 static void setupLog(void) {
     if (gLogFd >= 0) return;
@@ -52,7 +93,9 @@ static void setupLog(void) {
     signal(SIGABRT, crashHandler); signal(SIGILL, crashHandler);
     struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_sigaction = segvHandler; sa.sa_flags = SA_SIGINFO;
     sigaction(SIGSEGV, &sa, NULL); sigaction(SIGBUS, &sa, NULL);
+    sigaction(SIGTRAP, &sa, NULL); sigaction(SIGFPE, &sa, NULL); sigaction(SIGSYS, &sa, NULL);
     atexit(exitHandler);
+    installMachHandler();
 }
 
 @interface JVMJob : NSObject
