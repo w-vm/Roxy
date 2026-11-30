@@ -35,7 +35,12 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Roxy/Engine/Roxy-Bridging-Header.h
         HEADER_SEARCH_PATHS: ["$(SRCROOT)/EngineLibs/include", "$(SRCROOT)/EngineLibs/include/ios"]
         LIBRARY_SEARCH_PATHS: ["$(SRCROOT)/EngineLibs/ffi"]
+        DEAD_CODE_STRIPPING: NO
+        STRIP_INSTALLED_PRODUCT: NO
+        COPY_PHASE_STRIP: NO
+        STRIP_STYLE: debugging
         OTHER_LDFLAGS:
+          - -Wl,-export_dynamic
           - -force_load
           - $(SRCROOT)/EngineLibs/images/static-libs/lib/zero/libjvm.a
           - -force_load
