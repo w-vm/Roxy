@@ -29,6 +29,7 @@ jobs:
           J=$JAVA_HOME
           mkdir -p lib/lib/security lib/conf/security
           cp $J/lib/tzdb.dat lib/lib/ && cp $J/lib/security/cacerts lib/lib/security/ && cp $J/conf/security/java.security lib/conf/security/
+          { echo "AFTER-CP lib/lib:"; ls -la lib/lib | head -12; echo "JAVA_HOME=$J"; ls -la $J/lib/tzdb.dat; } > $GITHUB_WORKSPACE/diag-fetch.txt 2>&1 || true
           # drop developer-tool modules we never run on the phone
           for m in jdk.compiler jdk.jartool jdk.javadoc jdk.jcmd jdk.jconsole jdk.jdeps jdk.jdi jdk.jdwp.agent jdk.jlink jdk.jshell jdk.jstatd jdk.editpad jdk.internal.ed jdk.internal.le jdk.internal.opt jdk.internal.md jdk.attach jdk.accessibility java.smartcardio jdk.sctp jdk.incubator.vector jdk.dynalink jdk.management.agent jdk.unsupported.desktop java.rmi java.management.rmi jdk.naming.rmi; do rm -rf lib/modules/$m; done
           # Suwayomi-Server (official release JAR, desktop natives stripped by suwayomi.yml)
@@ -57,8 +58,10 @@ jobs:
           cd native
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Roxy.app Payload/
           # Xcode's folder-reference copy drops regular files under lib/lib (tzdb.dat, cacerts, jvm.cfg...): overlay them explicitly
+          { echo "BEFORE-RSYNC EngineLibs/lib/lib:"; ls -la EngineLibs/lib/lib | head -12; echo; cat $GITHUB_WORKSPACE/diag-fetch.txt; } > diag-pkg.txt 2>&1 || true
           rsync -a EngineLibs/lib/ Payload/Roxy.app/lib/
           { echo '```'; echo "lib/lib files in bundle:"; find Payload/Roxy.app/lib/lib -type f | sed 's#.*Roxy.app/##' | head -20; echo '```'; } > bundle-check.txt
+          { echo '```'; cat diag-pkg.txt; echo '```'; cat bundle-check.txt; } > bundle-check2.txt; mv bundle-check2.txt bundle-check.txt
           cat bundle-check.txt
           zip -qr Roxy-native.ipa Payload
           gh release edit engine-log --notes-file bundle-check.txt || true
