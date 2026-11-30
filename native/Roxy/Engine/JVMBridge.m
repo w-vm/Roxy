@@ -121,8 +121,8 @@ static void setupLog(void) {
                 [@"-Djava.class.path=" stringByAppendingString:self.cp],
                 [@"-Djava.io.tmpdir=" stringByAppendingString:tmp],
                 [@"-Duser.home=" stringByAppendingString:docs],
-                @"-Dfile.encoding=UTF-8", @"-Xms16m", @"-Xmx256m", @"-Xss1m", @"-Xshare:off",
-                @"-XX:MaxMetaspaceSize=96m", @"-XX:CompressedClassSpaceSize=64m", @"-XX:ReservedCodeCacheSize=16m",
+                @"-Dfile.encoding=UTF-8", @"-Xms32m", @"-Xmx1024m", @"-Xss2m", @"-Djava.awt.headless=true", @"-Djava.net.preferIPv4Stack=true", @"-Xshare:off",
+                @"-XX:MaxMetaspaceSize=384m", @"-XX:CompressedClassSpaceSize=128m", @"-XX:ReservedCodeCacheSize=16m",
                 @"-XX:+UseSerialGC", @"-XX:-UsePerfData", @"-XX:+DisplayVMOutputToStderr",
                 [@"-XX:ErrorFile=" stringByAppendingString:[docs stringByAppendingString:@"/hs_err.log"]],
                 @"-Xlog:all=warning:stderr"

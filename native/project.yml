@@ -30,6 +30,8 @@ targets:
         buildPhase: resources
       - path: EngineLibs/hello.jar
         buildPhase: resources
+      - path: EngineLibs/suwayomi-server.jar
+        buildPhase: resources
     settings:
       base:
         SWIFT_OBJC_BRIDGING_HEADER: Roxy/Engine/Roxy-Bridging-Header.h
