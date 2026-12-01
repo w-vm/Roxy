@@ -119,6 +119,9 @@ struct HomeView: View {
             guard ep == epoch else { return }
             let have = Set(items.map(\.id))
             items += r.filter { !have.contains($0.id) }
+            if page == 0 && r.isEmpty && err == nil {
+                err = "This source returned no results. It may be blocked, need a login, or be protected by Cloudflare."
+            }
             page += 1
             more = r.count >= 20
         } catch {

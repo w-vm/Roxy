@@ -139,9 +139,10 @@ enum Gql {
         let patch = update ? "update:true" : "install:true"
         let j = await Gql.run("mutation { updateExtension(input:{id:\"\(it.id)\", patch:{\(patch)}}) { extension { pkgName isInstalled } } }")
         if let e = Gql.error(j) { error = e; return }
-        for s in await sources() where (!before.contains(s.id) || s.icon.hasSuffix(it.id)) && langGroup(s.lang) != nil {
-            store.install(SourceDef(id: "\(s.id)@\(LocalEngine.base)", name: s.name, lang: s.lang, type: "suwayomi",
-                                    baseUrl: LocalEngine.base, nsfw: s.warning == "NSFW"))
+        let mine = await sources().filter { ($0.icon.hasSuffix(it.id) || !before.contains($0.id)) && langGroup($0.lang) != nil }
+        for s in mine {
+            store.install(SourceDef(id: "\(s.id)@\(LocalEngine.base)", name: sourceLabel(it.name, s.lang, multi: mine.count > 1),
+                                    lang: s.lang, type: "suwayomi", baseUrl: LocalEngine.base, nsfw: s.warning == "NSFW"))
         }
         setInstalled(it.id, true)
     }
@@ -316,15 +317,28 @@ struct ExtIcon: View {
     }
 }
 
+/// "3asq" for a single source, "3Hentai (AR)" when the extension provides several languages.
+func sourceLabel(_ extName: String, _ lang: String, multi: Bool) -> String {
+    guard multi else { return extName }
+    return extName + " (" + (langGroup(lang) ?? lang).uppercased() + ")"
+}
+
 /// Keeps the saved names of built-in sources in sync with the extension names (e.g. "3asq").
 @MainActor func syncLocalSources(_ store: Store) async {
     let srcs = await ExtModel().sources()
+    let j = await Gql.run("{ extensions { nodes { pkgName name isInstalled } } }")
+    let exts: [(pkg: String, name: String)] = Gql.nodes(j, "extensions").compactMap { n in
+        guard (n["isInstalled"] as? Bool) == true, let p = n["pkgName"] as? String else { return nil }
+        return (p, (n["name"] as? String ?? p).replacingOccurrences(of: "Tachiyomi: ", with: ""))
+    }
     var changed = false
     for i in store.installed.indices where store.installed[i].baseUrl == LocalEngine.base {
         let sid = String(store.installed[i].id.split(separator: "@").first ?? "")
-        if let s = srcs.first(where: { $0.id == sid }), store.installed[i].name != s.name {
-            store.installed[i].name = s.name; changed = true
-        }
+        guard let src = srcs.first(where: { $0.id == sid }),
+              let ext = exts.first(where: { src.icon.hasSuffix($0.pkg) }) else { continue }
+        let siblings = srcs.filter { $0.icon.hasSuffix(ext.pkg) && langGroup($0.lang) != nil }.count
+        let label = sourceLabel(ext.name, src.lang, multi: siblings > 1)
+        if store.installed[i].name != label { store.installed[i].name = label; changed = true }
     }
     if changed { store.save() }
 }
