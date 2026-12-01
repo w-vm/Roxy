@@ -20,6 +20,7 @@ enum Engine {
 
     static func selfTest() async -> String { await call("Hello", "run") }
     static func startServer() async -> String { await call("RoxyLauncher", "startServer") }
+    static func netTest() async -> String { await call("RoxyLauncher", "netTest") }
 
     /// GET http://127.0.0.1:4567/api/v1/settings/about  -> short text or nil if not up yet
     static func serverAbout() async -> String? {
@@ -57,8 +58,12 @@ enum Engine {
         await step("2/4 fetching extension list (downloads index)…")
         let r2 = await gql(#"mutation { fetchExtensions(input:{}) { extensions { pkgName name lang } } }"#)
         let exts = dig(r2, ["data", "fetchExtensions", "extensions"]) as? [[String: Any]] ?? []
-        await step("   → \(exts.count) extensions found" + (exts.isEmpty ? " | \(r2.prefix(300))" : ""))
-        guard !exts.isEmpty else { return }
+        await step("   → \(exts.count) extensions found")
+        guard !exts.isEmpty else {
+            await step("   (empty) running Java network test…")
+            await step(await netTest())
+            return
+        }
         let pkg = "eu.kanade.tachiyomi.extension.all.mangadex"
         await step("3/4 installing MangaDex (download + convert, may take minutes)…")
         let r3 = await gql(#"mutation { updateExtension(input:{id:"\#(pkg)", patch:{install:true}}) { extension { pkgName isInstalled } } }"#)
@@ -97,6 +102,7 @@ struct EngineTestCard: View {
             Button { startServer() } label: { row("2. Start Suwayomi server") }
             Button { run { await Engine.sourcesQuery() } } label: { row("3. Query sources (GraphQL)") }
             Button { extTest() } label: { row("4. Extension test (Keiyoushi → MangaDex)") }
+            Button { run { await Engine.netTest() } } label: { row("5. Java network test") }
             Button { refreshLog() } label: { row("Refresh log") }
             if !serverStatus.isEmpty { Text(serverStatus).font(.caption.weight(.semibold)) }
             if !out.isEmpty { Text(out).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled) }

@@ -42,4 +42,31 @@ public class RoxyLauncher {
             return "start failed: " + e;
         }
     }
+
+    /** Diagnostic: plain HTTPS from inside the embedded JVM (DNS, TLS, redirects), independent of Suwayomi. */
+    public static String netTest() {
+        StringBuilder sb = new StringBuilder();
+        String[] urls = {
+            "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json",
+            "https://example.com"
+        };
+        for (String u : urls) {
+            sb.append(u.replaceFirst("https://", "")).append(" -> ");
+            try {
+                String host = new java.net.URL(u).getHost();
+                sb.append("dns=").append(java.net.InetAddress.getByName(host).getHostAddress()).append(' ');
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                c.setConnectTimeout(20000); c.setReadTimeout(40000);
+                int code = c.getResponseCode();
+                byte[] b = c.getInputStream().readNBytes(4000);
+                sb.append("http=").append(code).append(" bytes>=").append(b.length)
+                  .append(" head=").append(new String(b, 0, Math.min(60, b.length)).replace('\n', ' '));
+            } catch (Throwable e) {
+                sb.append("FAIL ").append(e);
+                for (Throwable t = e.getCause(); t != null; t = t.getCause()) sb.append(" <- ").append(t);
+            }
+            sb.append('\n');
+        }
+        return sb.toString();
+    }
 }
