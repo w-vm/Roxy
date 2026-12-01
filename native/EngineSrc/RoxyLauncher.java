@@ -12,6 +12,7 @@ public class RoxyLauncher {
             String home = System.getProperty("user.home");
             String P = "suwayomi.tachidesk.config.server.";
             System.setProperty("java.awt.headless", "true");
+            System.setProperty("java.util.prefs.PreferencesFactory", "RoxyPrefsFactory");
             System.setProperty(P + "rootDir", home + "/suwayomi");
             System.setProperty(P + "systemTrayEnabled", "false");
             System.setProperty(P + "initialOpenInBrowserEnabled", "false");
