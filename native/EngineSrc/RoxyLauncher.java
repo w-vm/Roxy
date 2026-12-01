@@ -21,6 +21,11 @@ public class RoxyLauncher {
             System.setProperty(P + "flareSolverrEnabled", "false");
             System.setProperty(P + "ip", "127.0.0.1");
             System.setProperty(P + "port", "4567");
+            // no background chores while the app is just starting up
+            System.setProperty(P + "globalUpdateInterval", "0");
+            System.setProperty(P + "backupInterval", "0");
+            System.setProperty(P + "webUIUpdateCheckInterval", "0");
+            System.setProperty(P + "debugLogsEnabled", "false");
 
             String jarPath = null;
             for (String e : System.getProperty("java.class.path").split(File.pathSeparator))

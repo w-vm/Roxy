@@ -18,9 +18,26 @@ struct ExtItem: Identifiable, Hashable {
 
 struct SrcInfo { var id: String; var name: String; var lang: String; var warning: String; var icon: String }
 
+/// Roxy only offers these language groups (the rest of the ~1700 extensions are hidden).
+let langOrder = ["all", "ar", "en", "ja", "ko", "zh"]
+let langChoices: [(String, String)] = [("", "All languages"), ("ar", "Arabic"), ("en", "English"),
+                                       ("ja", "Japanese"), ("ko", "Korean"), ("zh", "Chinese")]
+func langGroup(_ code: String) -> String? {
+    let c = code.lowercased()
+    if c == "all" { return "all" }
+    for g in ["ar", "en", "ja", "ko", "zh"] where c == g || c.hasPrefix(g + "-") { return g }
+    return nil
+}
 func langLabel(_ code: String) -> String {
-    if code == "all" { return "Multi" }
-    return Locale.current.localizedString(forLanguageCode: code)?.capitalized ?? code
+    switch code {
+    case "all": return "Multi"
+    case "ar": return "Arabic"
+    case "en": return "English"
+    case "ja": return "Japanese"
+    case "ko": return "Korean"
+    case "zh": return "Chinese"
+    default: return code
+    }
 }
 
 /// github.com/<o>/<r>/raw/<ref>/<path>  ->  raw.githubusercontent.com/<o>/<r>/<ref>/<path>
@@ -85,9 +102,10 @@ enum Gql {
         let j = await Gql.run(q)
         if let e = Gql.error(j) { error = e; return nil }
         return Gql.nodes(j, "extensions").compactMap { n in
-            guard let pkg = n["pkgName"] as? String, (n["isObsolete"] as? Bool) != true else { return nil }
+            guard let pkg = n["pkgName"] as? String, (n["isObsolete"] as? Bool) != true,
+                  let g = langGroup(n["lang"] as? String ?? "all") else { return nil }
             return ExtItem(id: pkg, name: (n["name"] as? String ?? pkg).replacingOccurrences(of: "Tachiyomi: ", with: ""),
-                           lang: n["lang"] as? String ?? "all", version: n["versionName"] as? String ?? "",
+                           lang: g, version: n["versionName"] as? String ?? "",
                            warning: n["contentWarning"] as? String ?? "SAFE", icon: n["iconUrl"] as? String ?? "",
                            installed: n["isInstalled"] as? Bool ?? false, hasUpdate: n["hasUpdate"] as? Bool ?? false)
         }.sorted { $0.name.lowercased() < $1.name.lowercased() }
@@ -121,7 +139,7 @@ enum Gql {
         let patch = update ? "update:true" : "install:true"
         let j = await Gql.run("mutation { updateExtension(input:{id:\"\(it.id)\", patch:{\(patch)}}) { extension { pkgName isInstalled } } }")
         if let e = Gql.error(j) { error = e; return }
-        for s in await sources() where !before.contains(s.id) || s.icon.hasSuffix(it.id) {
+        for s in await sources() where (!before.contains(s.id) || s.icon.hasSuffix(it.id)) && langGroup(s.lang) != nil {
             store.install(SourceDef(id: "\(s.id)@\(LocalEngine.base)", name: s.name, lang: s.lang, type: "suwayomi",
                                     baseUrl: LocalEngine.base, nsfw: s.warning == "NSFW"))
         }
@@ -160,7 +178,9 @@ struct ExtReposView: View {
                         }
                     }
                 }
-                .swipeActions { Button("Delete", role: .destructive) { Task { await model.removeStore(s.id) } } }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button { Task { await model.removeStore(s.id) } } label: { Label("Delete", systemImage: "trash") }.tint(.red)
+                }
             }
             Section {
                 Button { adding = true } label: { Label("Add repository", systemImage: "plus.circle.fill") }
@@ -190,14 +210,13 @@ struct ExtListView: View {
     @State private var q = ""
     @State private var lang = ""
 
-    private var langs: [String] { Array(Set(model.items.map(\.lang))).sorted { langLabel($0) < langLabel($1) } }
     private var shown: [ExtItem] {
         let t = q.trimmingCharacters(in: .whitespaces).lowercased()
         return model.items.filter { (lang.isEmpty || $0.lang == lang) && (t.isEmpty || $0.name.lowercased().contains(t)) }
     }
     private var groups: [(String, [ExtItem])] {
-        Dictionary(grouping: shown, by: \.lang).map { ($0.key, $0.value) }
-            .sorted { a, b in a.0 == "all" ? true : (b.0 == "all" ? false : langLabel(a.0) < langLabel(b.0)) }
+        let d = Dictionary(grouping: shown, by: \.lang)
+        return langOrder.compactMap { k in d[k].map { (k, $0) } }
     }
     private func subtitle(_ it: ExtItem) -> String {
         var p = [langLabel(it.lang), it.version]
@@ -220,9 +239,10 @@ struct ExtListView: View {
                             Spacer()
                             trailing(it)
                         }
-                        .swipeActions {
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             if it.installed {
-                                Button("Remove", role: .destructive) { Task { await model.uninstall(it, from: store) } }
+                                Button { Task { await model.uninstall(it, from: store) } } label: { Label("Delete", systemImage: "trash") }
+                                    .tint(.red)
                             }
                         }
                     }
@@ -240,8 +260,7 @@ struct ExtListView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("Language", selection: $lang) {
-                        Text("All languages").tag("")
-                        ForEach(langs, id: \.self) { Text(langLabel($0)).tag($0) }
+                        ForEach(langChoices, id: \.0) { Text($0.1).tag($0.0) }
                     }
                 } label: { Image(systemName: "character.bubble") }
             }

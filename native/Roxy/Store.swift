@@ -23,6 +23,7 @@ private let oldDefaultRepo = "https://raw.githubusercontent.com/w-vm/roxy/main/c
         library = load("lib", [Manga].self) ?? []
         // No source is enabled by default (MangaDex included): install it from Settings > Sources.
         installed = load("src2", [SourceDef].self) ?? []
+        installed.removeAll { $0.baseUrl == LocalEngine.base && langGroup($0.lang) == nil }
         var r = load("repos", [String].self) ?? [defaultRepo]
         r = r.map { $0 == oldDefaultRepo ? defaultRepo : $0 }
         repos = r

@@ -147,7 +147,8 @@ struct MangaDexSource: MangaSource {
     }
 }
 
-/// Talks to a Suwayomi-Server (the thing that actually runs Mihon/Tachiyomi extensions).
+/// Talks to a Suwayomi-Server (the thing that actually runs Mihon/Tachiyomi extensions) over GraphQL.
+/// With `baseUrl == LocalEngine.base` it is the engine built into the app.
 struct SuwayomiSource: MangaSource {
     let def: SourceDef
     var genres: [String] { [] }
@@ -155,53 +156,60 @@ struct SuwayomiSource: MangaSource {
     var server: String { def.baseUrl ?? "" }
     var sid: String { String(def.id.split(separator: "@").first ?? "") }
 
-    func json(_ p: String) async throws -> Any {
+    private func lit(_ s: String) -> String {   // JSON string == valid GraphQL string literal
+        (try? JSONSerialization.data(withJSONObject: [s], options: []))
+            .flatMap { String(data: $0, encoding: .utf8) }.map { String($0.dropFirst().dropLast()) } ?? "\"\""
+    }
+    func gql(_ query: String) async throws -> [String: Any] {
         if server == LocalEngine.base, await !LocalEngine.shared.ensureUp() {
             throw NSError(domain: "Suwayomi", code: 0, userInfo: [NSLocalizedDescriptionKey: "The built-in engine could not start."])
         }
-        guard let u = URL(string: server + p) else { throw URLError(.badURL) }
+        guard let u = URL(string: server + "/api/graphql"),
+              let body = try? JSONSerialization.data(withJSONObject: ["query": query]) else { throw URLError(.badURL) }
         var r = URLRequest(url: u)
-        r.timeoutInterval = 120
-        let (d, resp) = try await URLSession.shared.data(for: r)
-        if let h = resp as? HTTPURLResponse, h.statusCode >= 400 {
-            throw NSError(domain: "Suwayomi", code: h.statusCode,
-                          userInfo: [NSLocalizedDescriptionKey: "Server returned \(h.statusCode) for \(p)"])
+        r.httpMethod = "POST"; r.timeoutInterval = 300; r.httpBody = body
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let (d, _) = try await URLSession.shared.data(for: r)
+        guard let j = try JSONSerialization.jsonObject(with: d) as? [String: Any] else { throw URLError(.cannotParseResponse) }
+        if let e = (j["errors"] as? [[String: Any]])?.first {
+            throw NSError(domain: "Suwayomi", code: 0, userInfo: [NSLocalizedDescriptionKey: (e["message"] as? String) ?? "Server error"])
         }
-        return try JSONSerialization.jsonObject(with: d)
+        return (j["data"] as? [String: Any]) ?? [:]
     }
-    func mangaId(_ m: Manga) -> String { String(m.id.dropFirst(2)) }
+    func mangaId(_ m: Manga) -> Int { Int(m.id.dropFirst(2)) ?? 0 }
+    private func abs(_ path: String) -> String { path.hasPrefix("http") ? path : server + path }
 
     func list(page: Int, query: String, filter: Filter) async throws -> [Manga] {
         let q = query.trimmingCharacters(in: .whitespaces)
-        let path = q.isEmpty ? "/api/v1/source/\(sid)/popular/\(page + 1)"
-            : "/api/v1/source/\(sid)/search?searchTerm=\(q.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")&pageNum=\(page + 1)"
-        guard let j = try await json(path) as? [String: Any] else { return [] }
-        return (j["mangaList"] as? [[String: Any]] ?? []).compactMap { m in
+        let kind = q.isEmpty ? "type:POPULAR" : "type:SEARCH, query:\(lit(q))"
+        let d = try await gql("mutation { fetchSourceManga(input:{source:\(lit(sid)), \(kind), page:\(page + 1)}) { mangas { id title thumbnailUrl description } } }")
+        let arr = ((d["fetchSourceManga"] as? [String: Any])?["mangas"] as? [[String: Any]]) ?? []
+        return arr.compactMap { m in
             guard let id = m["id"] as? Int, let t = m["title"] as? String else { return nil }
-            return Manga(id: "sw\(id)", title: t, cover: "\(server)/api/v1/manga/\(id)/thumbnail",
+            return Manga(id: "sw\(id)", title: t, cover: abs(m["thumbnailUrl"] as? String ?? "/api/v1/manga/\(id)/thumbnail"),
                          desc: Translator.clean(m["description"] as? String ?? ""), sourceId: def.id)
         }
     }
     func details(_ m: Manga) async -> String? {
-        guard let j = try? await json("/api/v1/manga/\(mangaId(m))?onlineFetch=true") as? [String: Any] else { return nil }
-        return (j["description"] as? String).map(Translator.clean)
+        guard let d = try? await gql("mutation { fetchManga(input:{id:\(mangaId(m))}) { manga { description } } }") else { return nil }
+        return (((d["fetchManga"] as? [String: Any])?["manga"] as? [String: Any])?["description"] as? String).map(Translator.clean)
     }
     func chapters(_ m: Manga) async throws -> [Chapter] {
         let mid = mangaId(m)
-        guard let a = try await json("/api/v1/manga/\(mid)/chapters?onlineFetch=true") as? [[String: Any]] else { return [] }
+        let d = try await gql("mutation { fetchChapters(input:{mangaId:\(mid)}) { chapters { id name chapterNumber sourceOrder } } }")
+        let a = ((d["fetchChapters"] as? [String: Any])?["chapters"] as? [[String: Any]]) ?? []
         return a.compactMap { c in
-            guard let idx = c["index"] as? Int else { return nil }
-            let n = (c["chapterNumber"] as? Double).flatMap { $0 >= 0 ? $0 : nil } ?? Double(idx)
-            return Chapter(id: "\(mid):\(idx)", name: c["name"] as? String ?? "Chapter \(idx)", number: n)
+            guard let cid = c["id"] as? Int, let order = c["sourceOrder"] as? Int else { return nil }
+            let n = (c["chapterNumber"] as? Double).flatMap { $0 >= 0 ? $0 : nil } ?? Double(order)
+            return Chapter(id: "\(mid):\(order):\(cid)", name: c["name"] as? String ?? "Chapter \(order)", number: n)
         }
     }
     func pages(_ c: Chapter) async throws -> [String] {
         let p = c.id.split(separator: ":")
-        guard p.count == 2 else { throw URLError(.badURL) }
-        guard let j = try await json("/api/v1/manga/\(p[0])/chapter/\(p[1])") as? [String: Any],
-              let n = j["pageCount"] as? Int, n > 0 else {
-            throw NSError(domain: "Suwayomi", code: 0, userInfo: [NSLocalizedDescriptionKey: "Server returned no pages."])
-        }
-        return (0..<n).map { "\(server)/api/v1/manga/\(p[0])/chapter/\(p[1])/page/\($0)" }
+        guard p.count == 3, let cid = Int(p[2]) else { throw URLError(.badURL) }
+        let d = try await gql("mutation { fetchChapterPages(input:{chapterId:\(cid)}) { pages } }")
+        let pages = ((d["fetchChapterPages"] as? [String: Any])?["pages"] as? [String]) ?? []
+        if pages.isEmpty { throw NSError(domain: "Suwayomi", code: 0, userInfo: [NSLocalizedDescriptionKey: "Server returned no pages."]) }
+        return pages.map(abs)
     }
 }

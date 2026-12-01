@@ -2,6 +2,20 @@ import SwiftUI
 
 enum ImageStore { static let cache = NSCache<NSString, UIImage>() }
 
+/// The built-in server runs on an interpreter-only JVM; hundreds of parallel icon requests would swamp it.
+actor ImageGate {
+    static let shared = ImageGate()
+    private var running = 0
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    func acquire() async {
+        if running < 3 { running += 1; return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+    func release() {
+        if waiters.isEmpty { running -= 1 } else { waiters.removeFirst().resume() }
+    }
+}
+
 /// Cached image loader (remote or file://). Unlike AsyncImage it retries and reports errors.
 struct RemoteImage: View {
     let url: String
@@ -39,6 +53,9 @@ struct RemoteImage: View {
             return
         }
         var last = ""
+        let gated = url.hasPrefix("http://127.0.0.1")
+        if gated { await ImageGate.shared.acquire() }
+        defer { if gated { Task { await ImageGate.shared.release() } } }
         for attempt in 0..<3 {
             do {
                 var r = URLRequest(url: u)
