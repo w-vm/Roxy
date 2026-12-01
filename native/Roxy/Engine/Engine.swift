@@ -30,6 +30,50 @@ enum Engine {
         return String(data: data, encoding: .utf8)
     }
 
+    /// Generic GraphQL call with a long timeout (extension install = download + APK->JAR conversion on an interpreter-only JVM).
+    static func gql(_ query: String, timeout: TimeInterval = 900) async -> String {
+        guard let url = URL(string: "http://127.0.0.1:4567/api/graphql"),
+              let body = try? JSONSerialization.data(withJSONObject: ["query": query]) else { return "{\"error\":\"bad request\"}" }
+        var req = URLRequest(url: url); req.httpMethod = "POST"; req.timeoutInterval = timeout; req.httpBody = body
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let cfg = URLSessionConfiguration.ephemeral; cfg.timeoutIntervalForRequest = timeout; cfg.timeoutIntervalForResource = timeout
+        guard let (data, _) = try? await URLSession(configuration: cfg).data(for: req) else { return "{\"error\":\"no response\"}" }
+        return String(data: data, encoding: .utf8) ?? "{\"error\":\"bad utf8\"}"
+    }
+    private static func dig(_ json: String, _ path: [String]) -> Any? {
+        guard let d = json.data(using: .utf8), var cur = try? JSONSerialization.jsonObject(with: d) as Any else { return nil }
+        for k in path { guard let m = cur as? [String: Any], let n = m[k] else { return nil }; cur = n }
+        return cur
+    }
+
+    /// End-to-end proof: add Keiyoushi repo -> fetch extension list -> install MangaDex -> load popular manga through the extension.
+    static func extensionTest(progress: @escaping @MainActor (String) -> Void) async {
+        let repo = "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json"
+        var log = ""
+        func step(_ t: String) async { log += t + "\n"; await progress(log) }
+        await step("1/4 adding Keiyoushi repo…")
+        let r1 = await gql(#"mutation { setSettings(input:{settings:{extensionRepos:["\#(repo)"]}}) { settings { extensionRepos } } }"#)
+        await step("   → \(r1.prefix(200))")
+        await step("2/4 fetching extension list (downloads index)…")
+        let r2 = await gql(#"mutation { fetchExtensions(input:{}) { extensions { pkgName name lang } } }"#)
+        let exts = dig(r2, ["data", "fetchExtensions", "extensions"]) as? [[String: Any]] ?? []
+        await step("   → \(exts.count) extensions found" + (exts.isEmpty ? " | \(r2.prefix(300))" : ""))
+        guard !exts.isEmpty else { return }
+        let pkg = "eu.kanade.tachiyomi.extension.all.mangadex"
+        await step("3/4 installing MangaDex (download + convert, may take minutes)…")
+        let r3 = await gql(#"mutation { updateExtension(input:{id:"\#(pkg)", patch:{install:true}}) { extension { pkgName isInstalled } } }"#)
+        await step("   → \(r3.prefix(300))")
+        await step("4/4 loading popular manga through the extension…")
+        let rs = await gql("{ sources { nodes { id name lang } } }")
+        let nodes = dig(rs, ["data", "sources", "nodes"]) as? [[String: Any]] ?? []
+        guard let src = nodes.first(where: { ($0["name"] as? String)?.contains("MangaDex") == true && ($0["lang"] as? String) == "en" }) ?? nodes.first(where: { ($0["name"] as? String)?.contains("MangaDex") == true }),
+              let sid = src["id"] as? String else { await step("   → MangaDex source not found: \(rs.prefix(300))"); return }
+        let r4 = await gql(#"mutation { fetchSourceManga(input:{source:"\#(sid)", type:POPULAR, page:1}) { mangas { title } hasNextPage } }"#)
+        let mangas = dig(r4, ["data", "fetchSourceManga", "mangas"]) as? [[String: Any]] ?? []
+        if mangas.isEmpty { await step("   → no manga: \(r4.prefix(400))") }
+        else { await step("✅ WORKS: \(mangas.count) manga, e.g. " + mangas.prefix(3).compactMap { $0["title"] as? String }.joined(separator: " | ")) }
+    }
+
     /// GraphQL: list installed sources (empty until an extension repo/extension is added).
     static func sourcesQuery() async -> String {
         guard let url = URL(string: "http://127.0.0.1:4567/api/graphql") else { return "bad url" }
@@ -52,6 +96,7 @@ struct EngineTestCard: View {
             Button { run { await Engine.selfTest() } } label: { row("1. JVM self-test") }
             Button { startServer() } label: { row("2. Start Suwayomi server") }
             Button { run { await Engine.sourcesQuery() } } label: { row("3. Query sources (GraphQL)") }
+            Button { extTest() } label: { row("4. Extension test (Keiyoushi → MangaDex)") }
             Button { refreshLog() } label: { row("Refresh log") }
             if !serverStatus.isEmpty { Text(serverStatus).font(.caption.weight(.semibold)) }
             if !out.isEmpty { Text(out).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled) }
@@ -73,6 +118,10 @@ struct EngineTestCard: View {
     private func run(_ f: @escaping () async -> String) {
         busy = true
         Task { out = await f(); busy = false; refreshLog() }
+    }
+    private func extTest() {
+        busy = true; out = ""
+        Task { await Engine.extensionTest { out = $0 }; busy = false; refreshLog() }
     }
     private func startServer() {
         busy = true; serverStatus = "starting JVM…"
