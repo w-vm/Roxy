@@ -49,11 +49,11 @@ enum Engine {
 
     /// End-to-end proof: add Keiyoushi repo -> fetch extension list -> install MangaDex -> load popular manga through the extension.
     static func extensionTest(progress: @escaping @MainActor (String) -> Void) async {
-        let repo = "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json"
+        let repo = "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb"
         var log = ""
         func step(_ t: String) async { log += t + "\n"; await progress(log) }
-        await step("1/4 adding Keiyoushi repo…")
-        let r1 = await gql(#"mutation { setSettings(input:{settings:{extensionRepos:["\#(repo)"]}}) { settings { extensionRepos } } }"#)
+        await step("1/4 adding Keiyoushi store (index.pb)…")
+        let r1 = await gql(#"mutation { addExtensionStore(input:{indexUrl:"\#(repo)"}) { extensionStore { name indexUrl isLegacy } } }"#)
         await step("   → \(r1.prefix(200))")
         await step("2/4 fetching extension list (downloads index)…")
         let r2 = await gql(#"mutation { fetchExtensions(input:{}) { extensions { pkgName name lang } } }"#)
