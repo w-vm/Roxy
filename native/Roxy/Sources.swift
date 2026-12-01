@@ -156,6 +156,9 @@ struct SuwayomiSource: MangaSource {
     var sid: String { String(def.id.split(separator: "@").first ?? "") }
 
     func json(_ p: String) async throws -> Any {
+        if server == LocalEngine.base, await !LocalEngine.shared.ensureUp() {
+            throw NSError(domain: "Suwayomi", code: 0, userInfo: [NSLocalizedDescriptionKey: "The built-in engine could not start."])
+        }
         guard let u = URL(string: server + p) else { throw URLError(.badURL) }
         var r = URLRequest(url: u)
         r.timeoutInterval = 120

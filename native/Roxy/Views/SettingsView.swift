@@ -25,6 +25,10 @@ struct SettingsView: View {
                         .padding(.leading, 18).padding(.trailing, 10).padding(.vertical, 10)
                     }
                     Card {
+                        NavigationLink { ExtReposView() } label: {
+                            row("Extension repositories", "Keiyoushi & more")
+                        }
+                        Divider().padding(.leading, 16)
                         NavigationLink { SourcesView() } label: {
                             row("Sources", "\(store.installed.count) active")
                         }

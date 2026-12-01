@@ -1,0 +1,267 @@
+import SwiftUI
+import Observation
+
+let keiyoushiIndex = "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb"
+
+struct ExtStore: Identifiable, Hashable { var id: String; var name: String }
+
+struct ExtItem: Identifiable, Hashable {
+    var id: String            // package name
+    var name: String
+    var lang: String
+    var version: String
+    var warning: String       // SAFE / MIXED / NSFW
+    var icon: String
+    var installed: Bool
+    var hasUpdate: Bool
+}
+
+struct SrcInfo { var id: String; var name: String; var lang: String; var warning: String; var icon: String }
+
+func langLabel(_ code: String) -> String {
+    if code == "all" { return "Multi" }
+    return Locale.current.localizedString(forLanguageCode: code)?.capitalized ?? code
+}
+
+/// github.com/<o>/<r>/raw/<ref>/<path>  ->  raw.githubusercontent.com/<o>/<r>/<ref>/<path>
+func normalizeRepoURL(_ s: String) -> String {
+    let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let r = t.range(of: #"^https://github\.com/([^/]+)/([^/]+)/raw/(.+)$"#, options: .regularExpression) else { return t }
+    let rest = String(t[r]).replacingOccurrences(of: "https://github.com/", with: "")
+    let parts = rest.components(separatedBy: "/")
+    guard parts.count > 3 else { return t }
+    return "https://raw.githubusercontent.com/" + parts[0] + "/" + parts[1] + "/" + parts[3...].joined(separator: "/")
+}
+
+enum Gql {
+    static func run(_ q: String, timeout: TimeInterval = 900) async -> [String: Any]? {
+        guard await LocalEngine.shared.ensureUp() else { return nil }
+        let s = await Engine.gql(q, timeout: timeout)
+        guard let d = s.data(using: .utf8),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
+        return j
+    }
+    static func error(_ j: [String: Any]?) -> String? {
+        guard let j else { return "The engine is not responding." }
+        if let e = (j["errors"] as? [[String: Any]])?.first { return (e["message"] as? String) ?? "Unknown error" }
+        return nil
+    }
+    static func nodes(_ j: [String: Any]?, _ key: String) -> [[String: Any]] {
+        (((j?["data"] as? [String: Any])?[key] as? [String: Any])?["nodes"] as? [[String: Any]]) ?? []
+    }
+}
+
+@MainActor @Observable final class ExtModel {
+    var stores: [ExtStore] = []
+    var items: [ExtItem] = []
+    var busy: Set<String> = []
+    var loading = false
+    var error: String?
+
+    func loadStores() async {
+        loading = true; defer { loading = false }
+        let j = await Gql.run("{ extensionStores { nodes { name indexUrl } } }")
+        if let e = Gql.error(j) { error = e; return }
+        stores = Gql.nodes(j, "extensionStores").compactMap { n in
+            guard let u = n["indexUrl"] as? String else { return nil }
+            return ExtStore(id: u, name: (n["name"] as? String) ?? u)
+        }
+    }
+    func addStore(_ raw: String) async -> String? {
+        let u = normalizeRepoURL(raw).replacingOccurrences(of: "\"", with: "")
+        guard !u.isEmpty else { return nil }
+        let j = await Gql.run("mutation { addExtensionStore(input:{indexUrl:\"\(u)\"}) { extensionStore { name indexUrl } } }")
+        if let e = Gql.error(j) { return e }
+        await loadStores()
+        return nil
+    }
+    func removeStore(_ url: String) async {
+        _ = await Gql.run("mutation { removeExtensionStore(input:{indexUrl:\"\(url)\"}) { extensionStore { indexUrl } } }")
+        await loadStores()
+    }
+
+    private func query(_ store: String) async -> [ExtItem]? {
+        let q = "{ extensions(condition:{storeIndexUrl:\"\(store)\"}) { nodes { pkgName name lang versionName contentWarning iconUrl isInstalled hasUpdate isObsolete } } }"
+        let j = await Gql.run(q)
+        if let e = Gql.error(j) { error = e; return nil }
+        return Gql.nodes(j, "extensions").compactMap { n in
+            guard let pkg = n["pkgName"] as? String, (n["isObsolete"] as? Bool) != true else { return nil }
+            return ExtItem(id: pkg, name: (n["name"] as? String ?? pkg).replacingOccurrences(of: "Tachiyomi: ", with: ""),
+                           lang: n["lang"] as? String ?? "all", version: n["versionName"] as? String ?? "",
+                           warning: n["contentWarning"] as? String ?? "SAFE", icon: n["iconUrl"] as? String ?? "",
+                           installed: n["isInstalled"] as? Bool ?? false, hasUpdate: n["hasUpdate"] as? Bool ?? false)
+        }.sorted { $0.name.lowercased() < $1.name.lowercased() }
+    }
+    func loadExtensions(_ store: String, fetch: Bool) async {
+        loading = true; defer { loading = false }
+        var list = fetch ? [] : (await query(store) ?? [])
+        if list.isEmpty {
+            let j = await Gql.run("mutation { fetchExtensions(input:{}) { extensions { pkgName } } }")
+            if let e = Gql.error(j) { error = e; return }
+            list = await query(store) ?? []
+        }
+        items = list
+    }
+
+    func sources() async -> [SrcInfo] {
+        let j = await Gql.run("{ sources { nodes { id name displayName lang contentWarning iconUrl } } }")
+        return Gql.nodes(j, "sources").compactMap { n in
+            guard let id = n["id"] as? String else { return nil }
+            return SrcInfo(id: id, name: (n["displayName"] as? String) ?? (n["name"] as? String) ?? id,
+                           lang: n["lang"] as? String ?? "", warning: n["contentWarning"] as? String ?? "SAFE",
+                           icon: n["iconUrl"] as? String ?? "")
+        }
+    }
+    private func setInstalled(_ pkg: String, _ on: Bool, update: Bool = false) {
+        if let i = items.firstIndex(where: { $0.id == pkg }) { items[i].installed = on; if on { items[i].hasUpdate = false } }
+    }
+    func install(_ it: ExtItem, into store: Store, update: Bool = false) async {
+        busy.insert(it.id); defer { busy.remove(it.id) }
+        let before = Set((await sources()).map(\.id))
+        let patch = update ? "update:true" : "install:true"
+        let j = await Gql.run("mutation { updateExtension(input:{id:\"\(it.id)\", patch:{\(patch)}}) { extension { pkgName isInstalled } } }")
+        if let e = Gql.error(j) { error = e; return }
+        for s in await sources() where !before.contains(s.id) || s.icon.hasSuffix(it.id) {
+            store.install(SourceDef(id: "\(s.id)@\(LocalEngine.base)", name: s.name, lang: s.lang, type: "suwayomi",
+                                    baseUrl: LocalEngine.base, nsfw: s.warning == "NSFW"))
+        }
+        setInstalled(it.id, true)
+    }
+    func uninstall(_ it: ExtItem, from store: Store) async {
+        busy.insert(it.id); defer { busy.remove(it.id) }
+        let sids = Set((await sources()).filter { $0.icon.hasSuffix(it.id) }.map(\.id))
+        let j = await Gql.run("mutation { updateExtension(input:{id:\"\(it.id)\", patch:{uninstall:true}}) { extension { pkgName } } }")
+        if let e = Gql.error(j) { error = e; return }
+        for d in store.installed where sids.contains(String(d.id.split(separator: "@").first ?? "")) { store.uninstall(d) }
+        setInstalled(it.id, false)
+    }
+}
+
+struct ExtReposView: View {
+    @State private var model = ExtModel()
+    @State private var adding = false
+    @State private var url = ""
+    @State private var msg: String?
+    private var engine: LocalEngine { LocalEngine.shared }
+
+    var body: some View {
+        List {
+            if engine.state == .starting || (model.loading && model.stores.isEmpty) {
+                HStack(spacing: 12) { ProgressView(); Text("Starting the engine… the first start takes about 20 seconds.").font(.footnote).foregroundStyle(.secondary) }
+            }
+            if case .failed(let why) = engine.state { Text("Engine error: \(why)").font(.footnote).foregroundStyle(.red) }
+            ForEach(model.stores) { s in
+                NavigationLink { ExtListView(storeUrl: s.id, title: s.name) } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: "puzzlepiece.extension.fill").font(.title2).foregroundStyle(.secondary).frame(width: 36)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(s.name).font(.headline)
+                            Text(s.id).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                        }
+                    }
+                }
+                .swipeActions { Button("Delete", role: .destructive) { Task { await model.removeStore(s.id) } } }
+            }
+            Section {
+                Button { adding = true } label: { Label("Add repository", systemImage: "plus.circle.fill") }
+                if !model.stores.contains(where: { $0.id.contains("keiyoushi") }) {
+                    Button { Task { msg = await model.addStore(keiyoushiIndex) } } label: { Label("Add Keiyoushi", systemImage: "sparkles") }
+                }
+            } footer: { Text("Paste a repository link such as https://github.com/keiyoushi/extensions/raw/repo/index.pb") }
+        }
+        .navigationTitle("Extension repositories")
+        .task { await model.loadStores() }
+        .alert("Add repository", isPresented: $adding) {
+            TextField("https://…/index.pb", text: $url).textInputAutocapitalization(.never).autocorrectionDisabled()
+            Button("Add") { let u = url; url = ""; Task { msg = await model.addStore(u) } }
+            Button("Cancel", role: .cancel) { url = "" }
+        }
+        .alert("Couldn't add repository", isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(msg ?? "") }
+    }
+}
+
+struct ExtListView: View {
+    @Environment(Store.self) var store
+    let storeUrl: String
+    let title: String
+    @State private var model = ExtModel()
+    @State private var q = ""
+    @State private var lang = ""
+
+    private var langs: [String] { Array(Set(model.items.map(\.lang))).sorted { langLabel($0) < langLabel($1) } }
+    private var shown: [ExtItem] {
+        let t = q.trimmingCharacters(in: .whitespaces).lowercased()
+        return model.items.filter { (lang.isEmpty || $0.lang == lang) && (t.isEmpty || $0.name.lowercased().contains(t)) }
+    }
+    private var groups: [(String, [ExtItem])] {
+        Dictionary(grouping: shown, by: \.lang).map { ($0.key, $0.value) }
+            .sorted { a, b in a.0 == "all" ? true : (b.0 == "all" ? false : langLabel(a.0) < langLabel(b.0)) }
+    }
+    private func subtitle(_ it: ExtItem) -> String {
+        var p = [langLabel(it.lang), it.version]
+        if it.warning == "NSFW" { p.append("18+") } else if it.warning == "MIXED" { p.append("Mixed") }
+        return p.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    var body: some View {
+        List {
+            ForEach(groups, id: \.0) { g in
+                Section(langLabel(g.0)) {
+                    ForEach(g.1) { it in
+                        HStack(spacing: 14) {
+                            RemoteImage(url: it.icon.isEmpty ? "" : LocalEngine.base + it.icon, fill: true)
+                                .frame(width: 52, height: 52).clipShape(RoundedRectangle(cornerRadius: 11))
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(it.name).font(.headline).lineLimit(1)
+                                Text(subtitle(it)).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            trailing(it)
+                        }
+                        .swipeActions {
+                            if it.installed {
+                                Button("Remove", role: .destructive) { Task { await model.uninstall(it, from: store) } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .overlay {
+            if model.loading && model.items.isEmpty {
+                VStack(spacing: 10) { ProgressView(); Text("Loading extensions…").font(.footnote).foregroundStyle(.secondary) }
+            }
+        }
+        .searchable(text: $q, prompt: "Search extensions")
+        .navigationTitle(title)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Language", selection: $lang) {
+                        Text("All languages").tag("")
+                        ForEach(langs, id: \.self) { Text(langLabel($0)).tag($0) }
+                    }
+                } label: { Image(systemName: "character.bubble") }
+            }
+        }
+        .refreshable { await model.loadExtensions(storeUrl, fetch: true) }
+        .task { await model.loadExtensions(storeUrl, fetch: false) }
+        .alert("Something went wrong", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(model.error ?? "") }
+    }
+
+    @ViewBuilder private func trailing(_ it: ExtItem) -> some View {
+        if model.busy.contains(it.id) {
+            ProgressView()
+        } else if it.installed && it.hasUpdate {
+            Button("Update") { Task { await model.install(it, into: store, update: true) } }.buttonStyle(.glass)
+        } else if it.installed {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary).font(.title3)
+        } else {
+            Button("Add") { Task { await model.install(it, into: store) } }.buttonStyle(.glass)
+        }
+    }
+}

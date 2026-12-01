@@ -21,6 +21,10 @@ struct RoxyApp: App {
             .overlay(alignment: .top) { DownloadBanner().environment(dl) }
             .preferredColorScheme(appearance == "light" ? .light : .dark)
             .task { await auth.restore(store) }
+            .task {
+                // warm up the built-in engine when a local extension source is installed
+                if store.installed.contains(where: { $0.baseUrl == LocalEngine.base }) { _ = await LocalEngine.shared.ensureUp() }
+            }
             .onChange(of: store.version) { _, _ in auth.scheduleSync(store) }
         }
     }
