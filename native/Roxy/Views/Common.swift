@@ -8,7 +8,7 @@ actor ImageGate {
     private var running = 0
     private var waiters: [CheckedContinuation<Void, Never>] = []
     func acquire() async {
-        if running < 3 { running += 1; return }
+        if running < 2 { running += 1; return }
         await withCheckedContinuation { waiters.append($0) }
     }
     func release() {

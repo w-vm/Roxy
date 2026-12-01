@@ -24,7 +24,10 @@ jobs:
           mv jdk/include include && mv jdk lib
           curl -fL -o support.zip https://download2.gluonhq.com/mobile/mobile-support-20250106.zip && unzip -q support.zip -d sup
           mkdir ffi && cp $(find sup -path '*libffi*' -name 'libffi*.a' | head -1) ffi/libffi.a
-          mkdir out && javac --release 21 -d out ../EngineSrc/*.java && jar cf hello.jar -C out .
+          # Suwayomi-Server (official release JAR, desktop natives stripped by suwayomi.yml)
+          STAG=$(gh release list --limit 30 --json tagName -q '[.[]|select(.tagName|startswith("suwayomi-jar-"))][0].tagName')
+          echo "Suwayomi release: $STAG"; gh release download "$STAG" -p suwayomi-server.jar
+          mkdir out && javac --release 21 -cp suwayomi-server.jar -d out $(find ../EngineSrc -name '*.java') && jar cf hello.jar -C out .
           # runtime data the cross-built exploded JDK lacks: time zones, CA certs, security config (from the host JDK)
           J=$JAVA_HOME
           mkdir -p lib/lib/security lib/conf/security
@@ -33,9 +36,7 @@ jobs:
           { echo "AFTER-CP lib/lib:"; ls -la lib/lib | head -12; echo "JAVA_HOME=$J"; ls -la $J/lib/tzdb.dat; } > $GITHUB_WORKSPACE/diag-fetch.txt 2>&1 || true
           # drop developer-tool modules we never run on the phone
           for m in jdk.compiler jdk.jartool jdk.javadoc jdk.jcmd jdk.jconsole jdk.jdeps jdk.jdi jdk.jdwp.agent jdk.jlink jdk.jshell jdk.jstatd jdk.editpad jdk.internal.ed jdk.internal.le jdk.internal.opt jdk.internal.md jdk.attach jdk.accessibility java.smartcardio jdk.sctp jdk.incubator.vector jdk.dynalink jdk.management.agent jdk.unsupported.desktop java.rmi java.management.rmi jdk.naming.rmi; do rm -rf lib/modules/$m; done
-          # Suwayomi-Server (official release JAR, desktop natives stripped by suwayomi.yml)
-          STAG=$(gh release list --limit 30 --json tagName -q '[.[]|select(.tagName|startswith("suwayomi-jar-"))][0].tagName')
-          echo "Suwayomi release: $STAG"; gh release download "$STAG" -p suwayomi-server.jar
+
           du -sh lib include ffi hello.jar
       - name: Generate project
         run: cd native && xcodegen

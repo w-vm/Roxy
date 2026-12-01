@@ -125,7 +125,7 @@ enum Gql {
         let j = await Gql.run("{ sources { nodes { id name displayName lang contentWarning iconUrl } } }")
         return Gql.nodes(j, "sources").compactMap { n in
             guard let id = n["id"] as? String else { return nil }
-            return SrcInfo(id: id, name: (n["displayName"] as? String) ?? (n["name"] as? String) ?? id,
+            return SrcInfo(id: id, name: (n["name"] as? String) ?? (n["displayName"] as? String) ?? id,
                            lang: n["lang"] as? String ?? "", warning: n["contentWarning"] as? String ?? "SAFE",
                            icon: n["iconUrl"] as? String ?? "")
         }
@@ -209,10 +209,11 @@ struct ExtListView: View {
     @State private var model = ExtModel()
     @State private var q = ""
     @State private var lang = ""
+    @State private var onlyInstalled = false
 
     private var shown: [ExtItem] {
         let t = q.trimmingCharacters(in: .whitespaces).lowercased()
-        return model.items.filter { (lang.isEmpty || $0.lang == lang) && (t.isEmpty || $0.name.lowercased().contains(t)) }
+        return model.items.filter { (!onlyInstalled || $0.installed) && (lang.isEmpty || $0.lang == lang) && (t.isEmpty || $0.name.lowercased().contains(t)) }
     }
     private var groups: [(String, [ExtItem])] {
         let d = Dictionary(grouping: shown, by: \.lang)
@@ -224,14 +225,23 @@ struct ExtListView: View {
         return p.filter { !$0.isEmpty }.joined(separator: " ")
     }
 
+    private var installedCount: Int { model.items.filter(\.installed).count }
+
     var body: some View {
         List {
+            Section {
+                Picker("Show", selection: $onlyInstalled) {
+                    Text("All").tag(false)
+                    Text("Installed (\(installedCount))").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+            }
             ForEach(groups, id: \.0) { g in
                 Section(langLabel(g.0)) {
                     ForEach(g.1) { it in
                         HStack(spacing: 14) {
-                            RemoteImage(url: it.icon.isEmpty ? "" : LocalEngine.base + it.icon, fill: true)
-                                .frame(width: 52, height: 52).clipShape(RoundedRectangle(cornerRadius: 11))
+                            ExtIcon(path: it.icon)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(it.name).font(.headline).lineLimit(1)
                                 Text(subtitle(it)).font(.subheadline).foregroundStyle(.secondary)
@@ -283,4 +293,38 @@ struct ExtListView: View {
             Button("Add") { Task { await model.install(it, into: store) } }.buttonStyle(.glass)
         }
     }
+}
+
+
+/// Loads an extension icon from the built-in engine only after the row has stayed visible briefly.
+struct ExtIcon: View {
+    let path: String
+    @State private var ready = false
+    var body: some View {
+        Group {
+            if ready && !path.isEmpty {
+                RemoteImage(url: LocalEngine.base + path, fill: true)
+            } else {
+                RoundedRectangle(cornerRadius: 11).fill(.quaternary)
+            }
+        }
+        .frame(width: 52, height: 52)
+        .clipShape(RoundedRectangle(cornerRadius: 11))
+        .task {
+            do { try await Task.sleep(nanoseconds: 400_000_000); ready = true } catch {}
+        }
+    }
+}
+
+/// Keeps the saved names of built-in sources in sync with the extension names (e.g. "3asq").
+@MainActor func syncLocalSources(_ store: Store) async {
+    let srcs = await ExtModel().sources()
+    var changed = false
+    for i in store.installed.indices where store.installed[i].baseUrl == LocalEngine.base {
+        let sid = String(store.installed[i].id.split(separator: "@").first ?? "")
+        if let s = srcs.first(where: { $0.id == sid }), store.installed[i].name != s.name {
+            store.installed[i].name = s.name; changed = true
+        }
+    }
+    if changed { store.save() }
 }
