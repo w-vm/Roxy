@@ -242,7 +242,7 @@ struct ExtListView: View {
                 Section(langLabel(g.0)) {
                     ForEach(g.1) { it in
                         HStack(spacing: 14) {
-                            ExtIcon(path: it.icon)
+                            ExtIcon(pkg: it.id, path: it.icon, cdn: storeUrl.contains("keiyoushi"))
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(it.name).font(.headline).lineLimit(1)
                                 Text(subtitle(it)).font(.subheadline).foregroundStyle(.secondary)
@@ -297,14 +297,26 @@ struct ExtListView: View {
 }
 
 
-/// Loads an extension icon from the built-in engine only after the row has stayed visible briefly.
+/// Extension icon. Keiyoushi icons come straight from their CDN, so scrolling never loads the built-in engine.
 struct ExtIcon: View {
+    let pkg: String
     let path: String
+    let cdn: Bool
     @State private var ready = false
+    private var url: String {
+        let prefix = "eu.kanade.tachiyomi.extension."
+        if cdn, pkg.hasPrefix(prefix) {
+            let parts = pkg.dropFirst(prefix.count).split(separator: ".")
+            if parts.count >= 2 {
+                return "https://cdn.jsdelivr.net/gh/keiyoushi/extensions-source@main/src/\(parts[0])/\(parts[1])/res/mipmap-xhdpi/ic_launcher.png"
+            }
+        }
+        return path.isEmpty ? "" : LocalEngine.base + path
+    }
     var body: some View {
         Group {
-            if ready && !path.isEmpty {
-                RemoteImage(url: LocalEngine.base + path, fill: true)
+            if ready && !url.isEmpty {
+                RemoteImage(url: url, fill: true)
             } else {
                 RoundedRectangle(cornerRadius: 11).fill(.quaternary)
             }
@@ -312,7 +324,7 @@ struct ExtIcon: View {
         .frame(width: 52, height: 52)
         .clipShape(RoundedRectangle(cornerRadius: 11))
         .task {
-            do { try await Task.sleep(nanoseconds: 400_000_000); ready = true } catch {}
+            do { try await Task.sleep(nanoseconds: 300_000_000); ready = true } catch {}
         }
     }
 }

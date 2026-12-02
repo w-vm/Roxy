@@ -107,12 +107,14 @@ static void setupLog(void) {
     @autoreleasepool {
         JNIEnv *env = NULL;
         setupLog();
+        static NSObject *vmLock; static dispatch_once_t once; dispatch_once(&once, ^{ vmLock = [NSObject new]; });
         JLog([NSString stringWithFormat:@"--- run %@.%@ ---", self.cls, self.method]);
         NSFileManager *fm = NSFileManager.defaultManager;
         JLog([NSString stringWithFormat:@"java.home=%@ exists=%d modules/java.base=%d lib=%d conf=%d", self.home,
               [fm fileExistsAtPath:self.home], [fm fileExistsAtPath:[self.home stringByAppendingString:@"/modules/java.base"]],
               [fm fileExistsAtPath:[self.home stringByAppendingString:@"/lib"]], [fm fileExistsAtPath:[self.home stringByAppendingString:@"/conf"]]]);
         JLog([NSString stringWithFormat:@"classpath=%@ exists=%d", self.cp, [fm fileExistsAtPath:self.cp]]);
+        @synchronized (vmLock) { // never create the VM from two threads at once
         if (!gVM) {
             NSString *tmp = NSTemporaryDirectory();
             NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
@@ -138,6 +140,7 @@ static void setupLog(void) {
         } else {
             (*gVM)->AttachCurrentThread(gVM, (void **)&env, NULL);
         }
+        } // @synchronized
         JLog(@"VM ready, calling Java method");
         jclass c = (*env)->FindClass(env, [[self.cls stringByReplacingOccurrencesOfString:@"." withString:@"/"] UTF8String]);
         if (!c) { (*env)->ExceptionClear(env); self.result = @"class not found"; dispatch_semaphore_signal(self.done); return; }

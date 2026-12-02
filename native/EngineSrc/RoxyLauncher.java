@@ -53,7 +53,9 @@ public class RoxyLauncher {
         StringBuilder sb = new StringBuilder();
         String[] urls = {
             "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json",
-            "https://example.com"
+            "https://example.com",
+            "https://3asq.online/",
+            "https://goonscans.org/"
         };
         for (String u : urls) {
             sb.append(u.replaceFirst("https://", "")).append(" -> ");
@@ -62,10 +64,13 @@ public class RoxyLauncher {
                 sb.append("dns=").append(java.net.InetAddress.getByName(host).getHostAddress()).append(' ');
                 java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
                 c.setConnectTimeout(20000); c.setReadTimeout(40000);
+                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36");
+                c.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
                 int code = c.getResponseCode();
                 byte[] b = c.getInputStream().readNBytes(4000);
                 sb.append("http=").append(code).append(" bytes>=").append(b.length)
-                  .append(" head=").append(new String(b, 0, Math.min(60, b.length)).replace('\n', ' '));
+                  .append(" type=").append(c.getContentType()).append(" server=").append(c.getHeaderField("Server"))
+                  .append(" head=").append(new String(b, 0, Math.min(90, b.length)).replace('\n', ' '));
             } catch (Throwable e) {
                 sb.append("FAIL ").append(e);
                 for (Throwable t = e.getCause(); t != null; t = t.getCause()) sb.append(" <- ").append(t);
