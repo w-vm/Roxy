@@ -40,7 +40,14 @@ struct HomeView: View {
                 MangaGrid(items: items) { m in
                     if items.suffix(8).contains(where: { $0.id == m.id }) { Task { await loadMore() } }
                 }
-                if loading { ProgressView().padding() }
+                if loading {
+                    VStack(spacing: 8) {
+                        ProgressView()
+                        if LocalEngine.shared.state == .starting {
+                            Text("Starting the built-in engine…").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }.padding()
+                }
                 Color.clear.frame(height: 90)
             }
             .navigationTitle(store.installed.first { $0.id == activeId }?.name ?? "Home")

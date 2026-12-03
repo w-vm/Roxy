@@ -139,7 +139,9 @@ enum Gql {
         let patch = update ? "update:true" : "install:true"
         let j = await Gql.run("mutation { updateExtension(input:{id:\"\(it.id)\", patch:{\(patch)}}) { extension { pkgName isInstalled } } }")
         if let e = Gql.error(j) { error = e; return }
-        let mine = await sources().filter { ($0.icon.hasSuffix(it.id) || !before.contains($0.id)) && langGroup($0.lang) != nil }
+        let found = await sources().filter { ($0.icon.hasSuffix(it.id) || !before.contains($0.id)) && langGroup($0.lang) != nil }
+        // an extension with an "all languages" source: install only that one, under the plain extension name
+        let mine = found.contains { $0.lang == "all" } ? found.filter { $0.lang == "all" } : found
         for s in mine {
             store.install(SourceDef(id: "\(s.id)@\(LocalEngine.base)", name: sourceLabel(it.name, s.lang, multi: mine.count > 1),
                                     lang: s.lang, type: "suwayomi", baseUrl: LocalEngine.base, nsfw: s.warning == "NSFW"))
@@ -343,14 +345,18 @@ func sourceLabel(_ extName: String, _ lang: String, multi: Bool) -> String {
         guard (n["isInstalled"] as? Bool) == true, let p = n["pkgName"] as? String else { return nil }
         return (p, (n["name"] as? String ?? p).replacingOccurrences(of: "Tachiyomi: ", with: ""))
     }
+    let hasAll = Set(exts.filter { e in srcs.contains { $0.icon.hasSuffix(e.pkg) && $0.lang == "all" } }.map(\.pkg))
     var changed = false
+    var drop = Set<String>()
     for i in store.installed.indices where store.installed[i].baseUrl == LocalEngine.base {
         let sid = String(store.installed[i].id.split(separator: "@").first ?? "")
         guard let src = srcs.first(where: { $0.id == sid }),
               let ext = exts.first(where: { src.icon.hasSuffix($0.pkg) }) else { continue }
-        let siblings = srcs.filter { $0.icon.hasSuffix(ext.pkg) && langGroup($0.lang) != nil }.count
+        if hasAll.contains(ext.pkg) && src.lang != "all" { drop.insert(store.installed[i].id); continue }
+        let siblings = hasAll.contains(ext.pkg) ? 1 : srcs.filter { $0.icon.hasSuffix(ext.pkg) && langGroup($0.lang) != nil }.count
         let label = sourceLabel(ext.name, src.lang, multi: siblings > 1)
         if store.installed[i].name != label { store.installed[i].name = label; changed = true }
     }
+    if !drop.isEmpty { store.installed.removeAll { drop.contains($0.id) }; changed = true }
     if changed { store.save() }
 }

@@ -48,34 +48,39 @@ public class RoxyLauncher {
         }
     }
 
-    /** Diagnostic: plain HTTPS from inside the embedded JVM (DNS, TLS, redirects), independent of Suwayomi. */
+    /** Diagnostic: how do the two silent sources' pages look from inside the JVM (plain, gzip, brotli)? */
     public static String netTest() {
         StringBuilder sb = new StringBuilder();
-        String[] urls = {
-            "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json",
-            "https://example.com",
-            "https://3asq.online/",
-            "https://goonscans.org/"
-        };
+        String[] urls = { "https://goonscans.org/title/?orderby=top_rated", "https://3asq.online/" };
         for (String u : urls) {
-            sb.append(u.replaceFirst("https://", "")).append(" -> ");
-            try {
-                String host = new java.net.URL(u).getHost();
-                sb.append("dns=").append(java.net.InetAddress.getByName(host).getHostAddress()).append(' ');
-                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
-                c.setConnectTimeout(20000); c.setReadTimeout(40000);
-                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36");
-                c.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
-                int code = c.getResponseCode();
-                byte[] b = c.getInputStream().readNBytes(4000);
-                sb.append("http=").append(code).append(" bytes>=").append(b.length)
-                  .append(" type=").append(c.getContentType()).append(" server=").append(c.getHeaderField("Server"))
-                  .append(" head=").append(new String(b, 0, Math.min(90, b.length)).replace('\n', ' '));
-            } catch (Throwable e) {
-                sb.append("FAIL ").append(e);
-                for (Throwable t = e.getCause(); t != null; t = t.getCause()) sb.append(" <- ").append(t);
-            }
-            sb.append('\n');
+            sb.append(probe(u, null)).append('\n');
+            sb.append(probe(u, "gzip, br")).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String probe(String u, String acceptEncoding) {
+        StringBuilder sb = new StringBuilder(u.replaceFirst("https://", "")).append(" [").append(acceptEncoding == null ? "plain" : acceptEncoding).append("] ");
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+            c.setConnectTimeout(20000); c.setReadTimeout(40000);
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
+            c.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
+            if (acceptEncoding != null) c.setRequestProperty("Accept-Encoding", acceptEncoding);
+            int code = c.getResponseCode();
+            String ce = c.getHeaderField("Content-Encoding");
+            java.io.InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            if ("gzip".equalsIgnoreCase(ce)) in = new java.util.zip.GZIPInputStream(in);
+            else if ("br".equalsIgnoreCase(ce)) in = new org.brotli.dec.BrotliInputStream(in);
+            String body = new String(in.readNBytes(400000), java.nio.charset.StandardCharsets.UTF_8);
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("<title>(.*?)</title>", java.util.regex.Pattern.DOTALL).matcher(body);
+            int links = 0; for (int i = body.indexOf("<a "); i >= 0; i = body.indexOf("<a ", i + 3)) links++;
+            boolean cf = body.contains("Just a moment") || body.contains("challenge-platform") || body.contains("cf-chl");
+            sb.append("http=").append(code).append(" ce=").append(ce).append(" len=").append(body.length())
+              .append(" title=").append(m.find() ? m.group(1).trim() : "-").append(" cfChallenge=").append(cf).append(" links=").append(links);
+        } catch (Throwable e) {
+            sb.append("FAIL ").append(e);
+            for (Throwable t = e.getCause(); t != null; t = t.getCause()) sb.append(" <- ").append(t);
         }
         return sb.toString();
     }

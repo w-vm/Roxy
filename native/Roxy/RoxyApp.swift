@@ -23,7 +23,6 @@ struct RoxyApp: App {
             .task { await auth.restore(store) }
             .task {
                 // start the built-in engine right away so it is ready by the time a source is opened
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
                 if await LocalEngine.shared.ensureUp() { await syncLocalSources(store) }
             }
             .onChange(of: store.version) { _, _ in auth.scheduleSync(store) }
