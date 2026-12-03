@@ -12,6 +12,7 @@
 #include <pthread.h>
 #include <dlfcn.h>
 #include <mach-o/dyld.h>
+#include <sys/ucontext.h>
 
 static JavaVM *gVM = NULL;
 static char gLogPath[1024];
@@ -83,6 +84,41 @@ static void installMachHandler(void) {
     JLog([NSString stringWithFormat:@"mach exception handler installed kr=%d", kr]);
     pthread_t t; pthread_create(&t, NULL, excThread, NULL); pthread_detach(t);
 }
+static struct sigaction gOldSig[32];
+static void chainHandler(int sig, siginfo_t *si, void *ctx) {
+    if (gLogFd >= 0) {
+        uint64_t pc = 0, lr = 0, sp = 0;
+        ucontext_t *uc = (ucontext_t *)ctx;
+        if (uc && uc->uc_mcontext) {
+            pc = arm_thread_state64_get_pc(uc->uc_mcontext->__ss);
+            lr = arm_thread_state64_get_lr(uc->uc_mcontext->__ss);
+            sp = arm_thread_state64_get_sp(uc->uc_mcontext->__ss);
+        }
+        Dl_info a, b; memset(&a, 0, sizeof a); memset(&b, 0, sizeof b);
+        dladdr((void *)pc, &a); dladdr((void *)lr, &b);
+        char buf[700];
+        int n = snprintf(buf, sizeof buf, "!! SIG %d code=%d addr=%p pc=%p(%s) lr=%p(%s) sp=%p\n", sig, si ? si->si_code : 0,
+                         si ? si->si_addr : 0, (void *)pc, a.dli_sname ?: "?", (void *)lr, b.dli_sname ?: "?", (void *)sp);
+        write(gLogFd, buf, n); fsync(gLogFd);
+    }
+    struct sigaction *o = &gOldSig[sig];
+    if (o->sa_flags & SA_SIGINFO) { o->sa_sigaction(sig, si, ctx); return; }
+    if (o->sa_handler != SIG_DFL && o->sa_handler != SIG_IGN) { o->sa_handler(sig); return; }
+    signal(sig, SIG_DFL); raise(sig);
+}
+/// HotSpot (zero) crashes with ShouldNotCall() on ANY signal that reaches its handler, even harmless SIGPIPE
+/// (socket write after the client hung up). Take SIGPIPE/SIGXFSZ away from it and log the real fatal signals.
+static void hardenSignalsAfterVMStart(void) {
+    signal(SIGPIPE, SIG_IGN);
+    signal(SIGXFSZ, SIG_IGN);
+    int sigs[4] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE };
+    for (int i = 0; i < 4; i++) {
+        struct sigaction sa; memset(&sa, 0, sizeof sa);
+        sa.sa_sigaction = chainHandler; sa.sa_flags = SA_SIGINFO | SA_NODEFER; sigemptyset(&sa.sa_mask);
+        sigaction(sigs[i], &sa, &gOldSig[sigs[i]]);
+    }
+    JLog(@"signal hardening installed (SIGPIPE ignored)");
+}
 static void exitHandler(void) { JLog(@"!! exit() called (process is terminating)"); }
 static void setupLog(void) {
     if (gLogFd >= 0) return;
@@ -123,7 +159,7 @@ static void setupLog(void) {
                 [@"-Djava.class.path=" stringByAppendingString:self.cp],
                 [@"-Djava.io.tmpdir=" stringByAppendingString:tmp],
                 [@"-Duser.home=" stringByAppendingString:docs],
-                @"-Dfile.encoding=UTF-8", @"-Xms32m", @"-Xmx1024m", @"-Xss2m", @"-Djava.awt.headless=true", @"-Djava.net.preferIPv4Stack=true", @"-Xshare:off",
+                @"-Dfile.encoding=UTF-8", @"-Xms256m", @"-Xmn128m", @"-Xmx1024m", @"--enable-final-field-mutation=ALL-UNNAMED", @"-XX:+UnlockDiagnosticVMOptions", @"-XX:-BytecodeVerificationRemote", @"-Xss2m", @"-Djava.awt.headless=true", @"-Djava.net.preferIPv4Stack=true", @"-Xshare:off",
                 @"-XX:MaxMetaspaceSize=384m", @"-XX:CompressedClassSpaceSize=128m", @"-XX:ReservedCodeCacheSize=16m",
                 @"-XX:+UseSerialGC", @"-XX:-UsePerfData", @"-XX:+DisplayVMOutputToStderr",
                 [@"-XX:ErrorFile=" stringByAppendingString:[docs stringByAppendingString:@"/hs_err.log"]],
@@ -131,11 +167,12 @@ static void setupLog(void) {
             ];
             JLog(@"calling JNI_CreateJavaVM");
             dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ memMonitor(); });
-            JavaVMOption o[24];
+            JavaVMOption o[32];
             for (NSUInteger i = 0; i < opts.count; i++) o[i].optionString = (char *)[opts[i] UTF8String];
             JavaVMInitArgs a = { .version = JNI_VERSION_10, .nOptions = (jint)opts.count, .options = o, .ignoreUnrecognized = JNI_TRUE };
             jint rc = JNI_CreateJavaVM(&gVM, (void **)&env, &a);
             JLog([NSString stringWithFormat:@"JNI_CreateJavaVM returned %d", rc]);
+            if (rc == JNI_OK) hardenSignalsAfterVMStart();
             if (rc != JNI_OK) { self.result = [NSString stringWithFormat:@"JNI_CreateJavaVM failed: %d", rc]; dispatch_semaphore_signal(self.done); return; }
         } else {
             (*gVM)->AttachCurrentThread(gVM, (void **)&env, NULL);

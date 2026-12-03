@@ -25,7 +25,7 @@ public class RoxyLauncher {
             System.setProperty(P + "globalUpdateInterval", "0");
             System.setProperty(P + "backupInterval", "0");
             System.setProperty(P + "webUIUpdateCheckInterval", "0");
-            System.setProperty(P + "debugLogsEnabled", "false");
+            System.setProperty(P + "debugLogsEnabled", new File(home, "debug-logs").exists() ? "true" : "false");
 
             String jarPath = null;
             for (String e : System.getProperty("java.class.path").split(File.pathSeparator))

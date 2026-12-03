@@ -1,5 +1,7 @@
 import SwiftUI
 
+let debugFlagPath: String = (NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true).first ?? "") + "/debug-logs"
+
 enum Engine {
     static var javaHome: String { Bundle.main.bundlePath + "/lib" }
     /// Same class path for every call: the JVM is created once per process.
@@ -95,6 +97,7 @@ struct EngineTestCard: View {
     @State private var log = JVMBridge.lastLog()
     @State private var busy = false
     @State private var serverStatus = ""
+    @State private var debugOn = FileManager.default.fileExists(atPath: debugFlagPath)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -103,6 +106,7 @@ struct EngineTestCard: View {
             Button { run { await Engine.sourcesQuery() } } label: { row("3. Query sources (GraphQL)") }
             Button { extTest() } label: { row("4. Extension test (Keiyoushi → MangaDex)") }
             Button { run { await Engine.netTest() } } label: { row("5. Java network test") }
+            Button { toggleDebug() } label: { row(debugOn ? "Server debug logs: ON (restart app)" : "Server debug logs: OFF") }
             Button { refreshLog() } label: { row("Refresh log") }
             if !serverStatus.isEmpty { Text(serverStatus).font(.caption.weight(.semibold)) }
             if !out.isEmpty { Text(out).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled) }
@@ -121,6 +125,11 @@ struct EngineTestCard: View {
         HStack { Text(t).font(.system(size: 15, weight: .medium)); Spacer(); if busy { ProgressView() } }
     }
     private func refreshLog() { log = JVMBridge.lastLog() }
+    private func toggleDebug() {
+        if debugOn { try? FileManager.default.removeItem(atPath: debugFlagPath) }
+        else { FileManager.default.createFile(atPath: debugFlagPath, contents: Data()) }
+        debugOn = FileManager.default.fileExists(atPath: debugFlagPath)
+    }
     private func run(_ f: @escaping () async -> String) {
         busy = true
         Task { out = await f(); busy = false; refreshLog() }
