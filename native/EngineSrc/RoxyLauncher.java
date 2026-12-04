@@ -56,6 +56,9 @@ public class RoxyLauncher {
             sb.append(probe(u, null)).append('\n');
             sb.append(probe(u, "gzip, br")).append('\n');
         }
+        // can Jsoup (the HTML parser nearly all scraping extensions use) find the manga cards on those pages?
+        sb.append(jsoupTest("https://goonscans.org/title/?orderby=top_rated", ".listupd .bs .bsx", ".utao .uta .imgu", ".bsx", "img", "a[href]")).append('\n');
+        sb.append(jsoupTest("https://3asq.online/", "div.page-item-detail", ".c-tabs-item__content", "img", "a[href]")).append('\n');
         return sb.toString();
     }
 
@@ -78,6 +81,24 @@ public class RoxyLauncher {
             boolean cf = body.contains("Just a moment") || body.contains("challenge-platform") || body.contains("cf-chl");
             sb.append("http=").append(code).append(" ce=").append(ce).append(" len=").append(body.length())
               .append(" title=").append(m.find() ? m.group(1).trim() : "-").append(" cfChallenge=").append(cf).append(" links=").append(links);
+        } catch (Throwable e) {
+            sb.append("FAIL ").append(e);
+            for (Throwable t = e.getCause(); t != null; t = t.getCause()) sb.append(" <- ").append(t);
+        }
+        return sb.toString();
+    }
+
+    private static String jsoupTest(String u, String... selectors) {
+        StringBuilder sb = new StringBuilder("JSOUP ").append(u.replaceFirst("https://", "")).append(": ");
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+            c.setConnectTimeout(20000); c.setReadTimeout(40000);
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
+            String body = new String(c.getInputStream().readNBytes(600000), java.nio.charset.StandardCharsets.UTF_8);
+            long t0 = System.currentTimeMillis();
+            org.jsoup.nodes.Document d = org.jsoup.Jsoup.parse(body, u);
+            sb.append("parsed in ").append(System.currentTimeMillis() - t0).append("ms, title=").append(d.title());
+            for (String sel : selectors) sb.append(" | ").append(sel).append("=").append(d.select(sel).size());
         } catch (Throwable e) {
             sb.append("FAIL ").append(e);
             for (Throwable t = e.getCause(); t != null; t = t.getCause()) sb.append(" <- ").append(t);
