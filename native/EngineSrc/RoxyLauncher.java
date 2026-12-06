@@ -53,12 +53,36 @@ public class RoxyLauncher {
         StringBuilder sb = new StringBuilder();
         String[] urls = { "https://goonscans.org/title/?orderby=top_rated", "https://3asq.online/" };
         for (String u : urls) {
-            sb.append(probe(u, null)).append('\n');
-            sb.append(probe(u, "gzip, br")).append('\n');
+            sb.append(probe(u, null)).append('\n');                      // baseline: HttpURLConnection
+            sb.append(okTest(u, false, false)).append('\n');             // OkHttp default (what extensions use)
+            sb.append(okTest(u, true, false)).append('\n');              // OkHttp, HTTP/1.1 only
+            sb.append(okTest(u, false, true)).append('\n');              // OkHttp, COMPATIBLE_TLS
+            sb.append(okTest(u, true, true)).append('\n');               // OkHttp, both
         }
-        // can Jsoup (the HTML parser nearly all scraping extensions use) find the manga cards on those pages?
-        sb.append(jsoupTest("https://goonscans.org/title/?orderby=top_rated", ".listupd .bs .bsx", ".utao .uta .imgu", ".bsx", "img", "a[href]")).append('\n');
-        sb.append(jsoupTest("https://3asq.online/", "div.page-item-detail", ".c-tabs-item__content", "img", "a[href]")).append('\n');
+        return sb.toString();
+    }
+
+    private static String okTest(String u, boolean http1, boolean compat) {
+        StringBuilder sb = new StringBuilder("OKHTTP ").append(u.replaceFirst("https://", "")).append(" [")
+            .append(http1 ? "http1.1" : "h2").append(compat ? "+compatTLS" : "").append("] ");
+        try {
+            okhttp3.OkHttpClient.Builder b = new okhttp3.OkHttpClient.Builder()
+                .callTimeout(30, java.util.concurrent.TimeUnit.SECONDS);
+            if (http1) b.protocols(java.util.List.of(okhttp3.Protocol.HTTP_1_1));
+            if (compat) b.connectionSpecs(java.util.List.of(okhttp3.ConnectionSpec.COMPATIBLE_TLS));
+            okhttp3.Request r = new okhttp3.Request.Builder().url(u)
+                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36")
+                .build();
+            try (okhttp3.Response resp = b.build().newCall(r).execute()) {
+                String body = resp.body().string();
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("<title>(.*?)</title>", java.util.regex.Pattern.DOTALL).matcher(body);
+                sb.append("code=").append(resp.code()).append(" proto=").append(resp.protocol()).append(" len=").append(body.length())
+                  .append(" title=").append(m.find() ? m.group(1).trim() : "-");
+            }
+        } catch (Throwable e) {
+            sb.append("FAIL ").append(e);
+            for (Throwable t = e.getCause(); t != null; t = t.getCause()) sb.append(" <- ").append(t);
+        }
         return sb.toString();
     }
 
@@ -81,24 +105,6 @@ public class RoxyLauncher {
             boolean cf = body.contains("Just a moment") || body.contains("challenge-platform") || body.contains("cf-chl");
             sb.append("http=").append(code).append(" ce=").append(ce).append(" len=").append(body.length())
               .append(" title=").append(m.find() ? m.group(1).trim() : "-").append(" cfChallenge=").append(cf).append(" links=").append(links);
-        } catch (Throwable e) {
-            sb.append("FAIL ").append(e);
-            for (Throwable t = e.getCause(); t != null; t = t.getCause()) sb.append(" <- ").append(t);
-        }
-        return sb.toString();
-    }
-
-    private static String jsoupTest(String u, String... selectors) {
-        StringBuilder sb = new StringBuilder("JSOUP ").append(u.replaceFirst("https://", "")).append(": ");
-        try {
-            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
-            c.setConnectTimeout(20000); c.setReadTimeout(40000);
-            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
-            String body = new String(c.getInputStream().readNBytes(600000), java.nio.charset.StandardCharsets.UTF_8);
-            long t0 = System.currentTimeMillis();
-            org.jsoup.nodes.Document d = org.jsoup.Jsoup.parse(body, u);
-            sb.append("parsed in ").append(System.currentTimeMillis() - t0).append("ms, title=").append(d.title());
-            for (String sel : selectors) sb.append(" | ").append(sel).append("=").append(d.select(sel).size());
         } catch (Throwable e) {
             sb.append("FAIL ").append(e);
             for (Throwable t = e.getCause(); t != null; t = t.getCause()) sb.append(" <- ").append(t);
