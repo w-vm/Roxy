@@ -119,6 +119,20 @@ enum Gql {
             list = await query(store) ?? []
         }
         items = list
+        let last = UserDefaults.standard.object(forKey: "extIndexRefreshed") as? Date ?? .distantPast
+        if !fetch, Date().timeIntervalSince(last) > 1800, !list.isEmpty {
+            if await refreshIndex() { items = await query(store) ?? items }
+        }
+    }
+
+    /// The engine keeps its own copy of the repository index; Keiyoushi deletes old release files, so the copy goes stale.
+    func refreshIndex() async -> Bool {
+        let j = await Gql.run("mutation { fetchExtensions(input:{}) { extensions { pkgName } } }")
+        if Gql.error(j) == nil { UserDefaults.standard.set(Date(), forKey: "extIndexRefreshed"); return true }
+        return false
+    }
+    private func friendly(_ e: String) -> String {
+        e.contains("404") ? "The extension file is no longer available online (HTTP 404). Pull down to refresh the list, then try again." : e
     }
 
     func sources() async -> [SrcInfo] {
@@ -137,8 +151,13 @@ enum Gql {
         busy.insert(it.id); defer { busy.remove(it.id) }
         let before = Set((await sources()).map(\.id))
         let patch = update ? "update:true" : "install:true"
-        let j = await Gql.run("mutation { updateExtension(input:{id:\"\(it.id)\", patch:{\(patch)}}) { extension { pkgName isInstalled } } }")
-        if let e = Gql.error(j) { error = e; return }
+        let mutation = "mutation { updateExtension(input:{id:\"\(it.id)\", patch:{\(patch)}}) { extension { pkgName isInstalled } } }"
+        var j = await Gql.run(mutation)
+        if let e = Gql.error(j), e.contains("404") {          // stale index: refresh it and retry once
+            _ = await refreshIndex()
+            j = await Gql.run(mutation)
+        }
+        if let e = Gql.error(j) { error = friendly(e); return }
         let found = await sources().filter { ($0.icon.hasSuffix(it.id) || !before.contains($0.id)) && langGroup($0.lang) != nil }
         // an extension with an "all languages" source: install only that one, under the plain extension name
         let mine = found.contains { $0.lang == "all" } ? found.filter { $0.lang == "all" } : found
