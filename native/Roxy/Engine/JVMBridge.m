@@ -200,7 +200,7 @@ static void setupLog(void) {
     for (NSString *l in [t componentsSeparatedByString:@"\n"]) {
         if ([l containsString:@"mem footprint"]) continue;
         [rest addObject:l];
-        if ([l hasPrefix:@"Caused by"] || [l containsString:@"Exception"] || [l containsString:@"Error:"] || [l containsString:@" ERROR "] || [l hasPrefix:@"!!"])
+        if ([l hasPrefix:@"Caused by"] || [l containsString:@"Exception"] || [l containsString:@"Error:"] || [l containsString:@" ERROR "] || [l hasPrefix:@"!!"] || [l hasPrefix:@"RXL "])
             if (![errs containsObject:l]) [errs addObject:l];
     }
     NSArray *eTail = errs.count > 25 ? [errs subarrayWithRange:NSMakeRange(errs.count - 25, 25)] : errs;
