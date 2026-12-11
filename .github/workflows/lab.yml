@@ -1,0 +1,31 @@
+name: Suwayomi lab (desktop baseline, no iOS)
+on:
+  workflow_dispatch:
+  push:
+    branches: [engine]
+    paths: ['.github/workflows/lab.yml', 'lab/lab.py']
+permissions:
+  contents: write
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Download Suwayomi + build stub jars
+        run: |
+          curl -fL -o suwayomi.jar https://github.com/Suwayomi/Suwayomi-Server/releases/download/v2.4.2373/Suwayomi-Server-v2.4.2373.jar
+          mkdir -p o1 o2
+          javac --release 21 -cp suwayomi.jar -d o1 native/EngineSrc/okhttp3/zstd/Zstd.java && jar cf stubs-zstd.jar -C o1 .
+          javac --release 21 -cp suwayomi.jar -d o2 native/EngineSrc/okhttp3/zstd/Zstd.java native/EngineSrc/okhttp3/brotli/Brotli.java && jar cf stubs-both.jar -C o2 .
+      - name: Run lab
+        run: python3 lab/lab.py suwayomi.jar
+      - uses: softprops/action-gh-release@v2
+        if: always()
+        with:
+          tag_name: lab-${{ github.run_number }}
+          name: Suwayomi lab ${{ github.run_number }}
+          body_path: body.txt
+          files: /tmp/lab-*.log
